@@ -1,0 +1,14 @@
+---
+# Fedora Workstation
+- import_playbook: base.yml
+  vars:
+    dotsible_playbook: "fedora"
+    privileged_package_install: true
+    sudo_group: "wheel"
+
+- hosts: localhost
+  connection: local
+  remote_user: "{{ local_user }}"
+  roles:
+    - role: fedora
+      tags: fedora

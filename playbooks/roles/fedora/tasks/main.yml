@@ -1,0 +1,9 @@
+---
+- name: install base development packages and helpers
+  become: yes
+  package:
+    name: "{{ item }}"
+  with_items:
+    - "@development-tools"
+    - "fd-find"
+    - "entr"

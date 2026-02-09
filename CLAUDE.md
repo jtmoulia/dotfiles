@@ -11,15 +11,15 @@ Personal dotfiles repository for jtmoulia. Configurations are organized as Ansib
 ### Initial Setup
 
 ```sh
-# Install Python dependencies (requires Poetry)
-poetry install
+# Install Python dependencies (requires uv)
+uv sync
 ```
 
 ### Deploying Configurations
 
 ```sh
 # Deploy a specific playbook (playbook name required)
-poetry run bin/dotsible.sh -p <playbook>
+uv run bin/dotsible.sh -p <playbook>
 
 # After first run, a `dotsible` helper is installed to ~/.local/bin:
 dotsible -p osx
