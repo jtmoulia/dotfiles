@@ -2,6 +2,7 @@
 
 - name: ensure tmux is installed
   become: "{{ privileged_package_install }}"
+  when: privileged_package_install | default(true) | bool
   package:
     name: tmux
 
@@ -10,3 +11,4 @@
     state: "link"
     src: "{{ role_path }}/files/tmux.conf"
     dest: "~/.tmux.conf"
+    force: yes

@@ -1,6 +1,7 @@
 ---
 - name: install/update emacs
   become: "{{ privileged_package_install }}"
+  when: privileged_package_install | default(true) | bool
   package:
     name: "{{ item }}"
     state: "latest"
@@ -11,7 +12,9 @@
 
 - name: install/update linux specific emacs deps
   become: "{{ privileged_package_install }}"
-  when: hostvars.localhost.ansible_os_family != "Darwin"
+  when:
+    - privileged_package_install | default(true) | bool
+    - hostvars.localhost.ansible_os_family != "Darwin"
   package:
     name: "{{ item }}"
     state: "latest"
@@ -70,7 +73,9 @@
     state: "started"
 
 - name: symlink in emacsclient.desktop
-  when: hostvars.localhost.ansible_os_family != "Darwin"
+  when:
+    - privileged_package_install | default(true) | bool
+    - hostvars.localhost.ansible_os_family != "Darwin"
   become: yes
   file:
     state: "link"

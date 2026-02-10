@@ -1,6 +1,7 @@
 ---
 - name: install zsh & others
   become: "{{ privileged_package_install }}"
+  when: privileged_package_install | default(true) | bool
   package:
     name: "{{ item }}"
     state: "latest"
@@ -18,18 +19,21 @@
     state: "link"
     src: "{{ role_path }}/files/zshrc"
     dest: "~/.zshrc"
+    force: yes
 
 - name: symlink in .zpreztorc
   file:
     state: "link"
     src: "{{ role_path }}/files/zpreztorc"
     dest: "~/.zpreztorc"
+    force: yes
 
 - name: symlink in default zprezto configs
   file:
     state: "link"
     src: "{{ prezto_install_path }}/runcoms/{{ item }}"
     dest: "~/.{{ item }}"
+    force: yes
   with_items:
     - "zlogin"
     - "zlogout"
