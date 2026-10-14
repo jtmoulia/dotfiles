@@ -1,0 +1,113 @@
+---
+# agent-wake: the wake-command server (agent-toolkit: wake/).
+#
+# A wake is a doorbell, not an approval. The server binds the VM's
+# loopback only; the reverse tunnel exposes it on the hub host's
+# tailnet address only. The bearer token lives in a mode-600 file on
+# the VM and on the human's client machines — never in either repo.
+# This role asserts the token exists; it generates one ONLY when the
+# file is entirely absent (mirroring the toolkit bootstrap: an existing
+# token is never regenerated, or the human's client copy is stranded).
+
+- name: ensure wake directories exist
+  file:
+    path: "{{ item.path }}"
+    state: "directory"
+    mode: "{{ item.mode }}"
+  loop:
+    - {path: "{{ wake_dir }}/bin", mode: "0755"}
+    - {path: "{{ wake_dir }}/state", mode: "0700"}
+
+- name: deploy the wake programs from the toolkit checkout
+  copy:
+    src: "{{ agent_toolkit_path }}/wake/{{ item }}"
+    dest: "{{ wake_dir }}/bin/{{ item }}"
+    mode: "0755"
+    remote_src: true
+  loop:
+    - "wake-server.py"
+    - "wake-ack.py"
+  notify: restart wake-server
+
+- name: deploy the wake client
+  copy:
+    src: "{{ agent_toolkit_path }}/wake/wake-gaudi"
+    dest: "{{ agent_home }}/.local/bin/wake-gaudi"
+    mode: "0755"
+    remote_src: true
+
+- name: check the wake token
+  stat:
+    path: "{{ wake_token_file }}"
+  register: wake_token_stat
+
+- name: generate a wake token only when none exists
+  shell: |
+    python3 -c "import secrets; print(secrets.token_hex(32))" > {{ wake_token_file }}
+    chmod 600 {{ wake_token_file }}
+    echo "generated — the human must fetch a client copy over SSH"
+  when: not wake_token_stat.stat.exists
+  no_log: true
+
+- name: ensure the wake token is private
+  file:
+    path: "{{ wake_token_file }}"
+    mode: "0600"
+
+- name: check the tunnel ssh config exists
+  stat:
+    path: "{{ wake_tunnel_config }}"
+  register: wake_tunnel_config_stat
+
+- name: fail clearly when the tunnel config is missing
+  fail:
+    msg: >-
+      {{ wake_tunnel_config }} is missing. It carries this VM's route to
+      the hub host; create it from the toolkit example
+      (wake/wake_tunnel_config.example) — it is machine-local config and
+      is deliberately not templated from the repos.
+  when: not wake_tunnel_config_stat.stat.exists
+
+- name: install the wake systemd units from the toolkit checkout
+  copy:
+    src: "{{ agent_toolkit_path }}/wake/{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+    remote_src: true
+  loop:
+    - "wake-server.service"
+    - "wake-tunnel.service"
+  become: true
+  notify: reload systemd
+
+- name: enable and start the wake services
+  systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: "started"
+    daemon_reload: true
+  loop:
+    - "wake-server"
+    - "wake-tunnel"
+  become: true
+
+- name: read the wake token for the health check
+  slurp:
+    src: "{{ wake_token_file }}"
+  register: wake_token_slurp
+  no_log: true
+
+# Note: this task is skipped under --check (the until loop makes Ansible
+# conservative), so the health proof belongs to real runs — a green real
+# run ends with the endpoint answering 200 {"ok": true}.
+- name: health check — the wake endpoint answers and accepts the token
+  uri:
+    url: "http://127.0.0.1:{{ wake_port }}/health"
+    headers:
+      Authorization: "Bearer {{ wake_token_slurp.content | b64decode | trim }}"
+    return_content: true
+  register: wake_health
+  retries: 5
+  delay: 2
+  until: "wake_health.status == 200 and '\"ok\": true' in wake_health.content"
+  no_log: true

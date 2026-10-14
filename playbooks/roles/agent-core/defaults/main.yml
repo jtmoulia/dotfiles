@@ -1,0 +1,5 @@
+---
+agent_name: "agent"
+agent_home: "/home/hatch"
+agent_toolkit_path: "{{ agent_home }}/workspace/agent-toolkit"
+agent_toolkit_repo: "git@git.sr.ht:~jtmoulia/gaudi-workspace"

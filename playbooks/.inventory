@@ -1,1 +1,7 @@
 localhost ansible_connection=local
+
+# Muse agent VMs, reached from uberclaw (the control node) over each
+# VM's always-up reverse SSH tunnel. gaudi's door is uberclaw loopback
+# 2222 (see agent-toolkit: bootstrap/gaudi-ssh-bootstrap.sh).
+[agents]
+gaudi ansible_host=127.0.0.1 ansible_port=2222 ansible_user=root

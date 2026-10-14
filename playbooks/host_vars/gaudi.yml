@@ -1,0 +1,13 @@
+---
+# Gaudi's agent VM (Thomas's Muse).
+agent_name: "gaudi"
+# This VM ships python3 only; the repo-wide ansible.cfg assumes /usr/bin/python.
+ansible_python_interpreter: "/usr/bin/python3"
+agent_home: "/home/hatch"
+agent_toolkit_path: "/home/hatch/workspace/agent-toolkit"
+
+# Wake stack: the reverse forward binds the hub host's tailnet address
+# only — never a public interface.
+wake_port: 8790
+wake_hub_tailnet_ip: "100.103.11.94"
+wake_token_file: "/home/hatch/.wake-token"

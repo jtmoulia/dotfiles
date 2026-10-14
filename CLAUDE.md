@@ -36,6 +36,7 @@ Vault password files are auto-discovered from `etc/*.password`. The script passe
 - `cli` — portable CLI config (imports base, adds ssh, emacs)
 - `osx` — macOS (imports base, adds emacs, offlineimap, zsh, pass)
 - `lenovo-flex-4`, `lenovo-yoga`, `t480` — Arch Linux machine-specific configs
+- `agent` — Muse agent VMs (roles: agent-core, agent-wake). Runs from uberclaw against the `agents` inventory group over each VM's reverse SSH tunnel; deploys tooling from the agent-toolkit repo (git.sr.ht:~jtmoulia/gaudi-workspace) rather than carrying copies. Plan: agent-toolkit `config/config-management-plan.md`
 
 ## Architecture
 

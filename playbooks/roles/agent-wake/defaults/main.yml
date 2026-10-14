@@ -1,0 +1,9 @@
+---
+# Wake stack defaults. Per-agent values (home, hub address) come from
+# host_vars; see playbooks/host_vars/gaudi.yml.
+agent_home: "/home/hatch"
+agent_toolkit_path: "{{ agent_home }}/workspace/agent-toolkit"
+wake_port: 8790
+wake_token_file: "{{ agent_home }}/.wake-token"
+wake_dir: "{{ agent_home }}/wake-server"
+wake_tunnel_config: "{{ agent_home }}/.ssh/wake_tunnel_config"
