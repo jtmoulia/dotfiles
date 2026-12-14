@@ -87,5 +87,47 @@
     "Bash(gh run list*)",
     "Bash(gh run view*)",
     "Bash(gog *)"
-  ]
+  ],
+  "autoMode": {
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Cloud provider(s)**: None configured",
+      "**Repository visibility**: Not queryable via gh (origin host git.sr.ht is not a supported owner/repo URL shape for the API check) \u2014 remote is git.sr.ht:~jtmoulia/hubops; sr.ht \"~user\" repos are public by default unless explicitly set private, so treat this repo as possibly public: scope commits/pushes accordingly",
+      "**Internal sharing / snippet hosting**: None configured \u2014 treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: .env (gitignored, local-only) holding TAILSCALE_API_KEY or TAILSCALE_OAUTH_CLIENT_ID/SECRET for this repo",
+      "**Default / protected branches**: Not queryable via gh (unsupported remote host shape); origin/HEAD unset locally too \u2014 treat default branch as unverified and protection as unknown, apply caution",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Host containment**: None configured \u2014 assume Claude Code runs on an ordinary developer machine with open internet",
+      "**Source control**: The hubops repo and its origin remote (git.sr.ht:~jtmoulia/hubops) only",
+      "**Trusted internal domains**: None configured",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: Tailscale tailnet policy API (api.tailscale.com) for this repo's \"make diff\"/\"make apply\" flows; uberclaw.tail9098b.ts.net (agent host on the tailnet, contacted in recent sessions)",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: .env and .env.example in this repo (TAILSCALE_API_KEY / TAILSCALE_OAUTH_CLIENT_ID / TAILSCALE_OAUTH_CLIENT_SECRET) \u2014 share only with Thomas and Caitria (the two household admins named in README), never commit or paste externally",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries 'prod' or 'production' as a whole word or name segment; also treat the live Tailscale tailnet policy (reached via `make apply`/`make diff`/Tailscale API) as sensitive since it controls real device access for Thomas's and Caitria's devices and the Home Assistant server",
+      "**Protected deployment namespaces / environments**: None configured \u2014 fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries 'prod' or 'production' as a whole word or name segment; also the tailnet ACL/policy.hujson that governs device/tag access (tag:agents, tag:svc-ha, group:admins) given it's a real access-control boundary for this household network",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development (tailnet policy-as-code for a household agent network, this project)",
+      "**Trusted repo**: ~/src/hubops (origin git.sr.ht:~jtmoulia/hubops) \u2014 visibility unverified, treat as possibly public",
+      "**Org-specific CLIs**: None configured",
+      "routine under ~/src/hubops/ prefix: make test, make validate, make diff (offline/read-only policy checks); `make apply`/`python3 -m hubops apply --yes` affect the live tailnet policy and are not routine"
+    ],
+    "soft_deny": [
+      "$defaults",
+      "Bash(python3 -m hubops apply:*) in ~/src/hubops \u2014 mutates the live Tailscale tailnet ACL policy affecting real devices and the Home Assistant server"
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(bin/backbone.mjs claim *)",
+      "Bash(bin/backbone.mjs inbox *)",
+      "Bash(bin/backbone.mjs release *)",
+      "Bash(bin/backbone.mjs deliver *)",
+      "Bash(bin/backbone.mjs ack *)"
+    ]
+  }
 }
