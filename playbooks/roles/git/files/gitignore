@@ -1,0 +1,10 @@
+# Global git excludes (gitconfig: core.excludesFile = ~/.gitignore).
+# Only for generated files with no single home; prefer per-repo .gitignore
+# when the artifact belongs to one project.
+
+**/.claude/settings.local.json
+
+# Generated agent-messaging store: the swarm/backbone CLI defaults to
+# ./data/backbone.json in whatever cwd it runs from, so it lands in unrelated
+# repos. Runtime state, never source.
+**/data/backbone.json
