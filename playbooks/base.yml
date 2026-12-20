@@ -8,4 +8,5 @@
     - {role: zsh, tags: zsh}
     - {role: dotsible, tags: dotsible}
     - {role: tmux, tags: tmux}
+    - {role: nerd-fonts, tags: nerd-fonts}
     - {role: syshealth, tags: syshealth}

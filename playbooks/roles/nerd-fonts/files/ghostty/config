@@ -1,0 +1,9 @@
+# Terminal face. The second font-family is a fallback for vendor/model brand
+# marks: devicons codepoints (U+E013..U+E02C, e.g. OpenRouter U+E01B,
+# DeepSeek U+E014) that stock Nerd Fonts does not ship. Without it those
+# codepoints fall through to whatever font happens to own them.
+# Fonts are provisioned by the nerd-fonts role in ~/.dotfiles.
+# Path: ~/.dotfiles/playbooks/roles/nerd-fonts/files/ghostty/config
+font-family = JetBrainsMonoNL Nerd Font
+font-family = AI Symbols
+font-size = 11

@@ -1,0 +1,8 @@
+---
+# The terminal face, in order: a Nerd Font first, then the "AI Symbols"
+# fallback font for vendor brand marks (see tasks/main.yml).
+
+# Matches the primary face used below; NFM (Mono) faces want AISymbolsMono,
+# proportional faces (the "NL"/non-Mono variants) want AISymbols.
+nerd_fonts_package_name: "ttf-jetbrains-mono-nerd"
+nerd_fonts_ai_symbols_version: "3.6"

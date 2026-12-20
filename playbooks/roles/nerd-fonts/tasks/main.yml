@@ -1,0 +1,56 @@
+---
+# Nerd Fonts + the "AI Symbols" patch, which adds real brand marks for AI
+# vendors (devicons v2.5.0 codepoints U+E013..U+E02C) that stock Nerd Fonts
+# does not ship: OpenRouter U+E01B, DeepSeek U+E014, Mistral U+E015,
+# Meta U+E016, Qwen U+E017, Grok U+E01A, Gemini U+E00D, ...
+# https://github.com/hjmeneses/IAPatchedNerdFonts (v{{ nerd_fonts_ai_symbols_version }})
+#
+# The glyphs are consumed by terminal status lines, e.g. pi's context-bar
+# extension (~/src/mypi/extensions/context-bar), which renders
+# {provider} {vendor} {model} {effort} with these codepoints.
+
+- name: install nerd fonts
+  become: "{{ privileged_package_install }}"
+  when:
+    - ansible_facts['os_family'] != "Darwin"
+    - privileged_package_install | default(true) | bool
+  package:
+    name: "{{ nerd_fonts_package_name }}"
+    state: latest
+
+- name: install nerd fonts (darwin)
+  when:
+    - ansible_facts['os_family'] == "Darwin"
+    - privileged_package_install | default(true) | bool
+  homebrew_cask:
+    name: "font-jetbrains-mono-nerd-font"
+    state: present
+
+- name: ensure the user font directory exists
+  file:
+    path: "~/.local/share/fonts"
+    state: directory
+
+# AI Symbols is a fallback-only font: it owns codepoints stock Nerd Fonts
+# leaves as blank/garbage, so it is appended after the primary face rather
+# than replacing it (see the ghostty config below).
+- name: install the AI Symbols brand-mark font
+  unarchive:
+    src: "https://github.com/hjmeneses/IAPatchedNerdFonts/releases/download/v{{ nerd_fonts_ai_symbols_version }}/AISymbols-v{{ nerd_fonts_ai_symbols_version }}.zip"
+    dest: "~/.local/share/fonts"
+    mode: "0644"
+    creates: "~/.local/share/fonts/AISymbolsMono-Regular.ttf"
+  notify:
+    - "rebuild the font cache"
+
+- name: ensure ~/.config/ghostty directory exists
+  file:
+    path: "~/.config/ghostty"
+    state: directory
+
+- name: symlink in ghostty config
+  file:
+    state: "link"
+    src: "{{ role_path }}/files/ghostty/config"
+    dest: "~/.config/ghostty/config"
+    force: true
