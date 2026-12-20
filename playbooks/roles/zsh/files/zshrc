@@ -64,9 +64,9 @@ fi
 
 # Use exa over ls if it's installed
 if $(which exa &>/dev/null); then
-  alias l='exa --oneline --icons'
-  alias ls='exa --icons'
-  alias ll='exa --long --all --icons'
+  alias l='exa --oneline --icons=auto'
+  alias ls='exa --icons=auto'
+  alias ll='exa --long --all --icons=auto'
 fi
 
 # Define helper wrapping xclip or wl-copy
@@ -135,3 +135,41 @@ export npm_config_prefix="$HOME/.local"
 # a slow/blocking `op` call on every shell start. Run before using bird:
 #   eval "$(op signin)"; export AUTH_TOKEN=$(op read "op://Private/Bird CLI/auth_token") CT0=$(op read "op://Private/Bird CLI/ct0")
 export PATH="$HOME/.npm-global/bin:$PATH"
+
+# tmux pane/window titles: show whether the shell is running a foreground
+# command (◐) or waiting at the prompt (○). Prezto's terminal module skips
+# auto-title inside tmux, so set OSC 2 titles here.
+if [[ -n "$TMUX" ]]; then
+  autoload -Uz add-zsh-hook
+
+  function _tmux-title-set-working {
+    emulate -L zsh
+    setopt localoptions extendedglob multibyte
+    local cmd="$1"
+    # Strip control characters (including newlines/tabs), collapse whitespace.
+    cmd="${cmd//[[:cntrl:]]/ }"
+    cmd="${cmd//[[:space:]]##/ }"
+    cmd="${cmd## }"
+    cmd="${cmd%% }"
+    if (( ${#cmd} > 40 )); then
+      cmd="${cmd[1,40]}…"
+    fi
+    printf '\e]2;◐ working: %s\a' "${cmd:-?}"
+  }
+
+  function _tmux-title-set-waiting {
+    emulate -L zsh
+    setopt localoptions multibyte
+    local dir="${PWD/#$HOME/~}"
+    if (( ${#dir} > 40 )); then
+      dir="…${dir[-39,-1]}"
+    fi
+    printf '\e]2;○ waiting: %s\a' "$dir"
+  }
+
+  add-zsh-hook preexec _tmux-title-set-working
+  add-zsh-hook precmd _tmux-title-set-waiting
+fi
+
+# Added by Antigravity CLI installer; keep ~/.local/bin ahead of later PATH edits.
+export PATH="/home/jtmoulia/.local/bin:$PATH"
