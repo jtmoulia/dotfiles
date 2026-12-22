@@ -1,0 +1,36 @@
+---
+# principals: identity tiers as Linux users/groups.
+# Source of truth for the data: trove-meta PRINCIPALS.json
+# (Thomas, Dec 22 2026): jtmoulia + caitria (humans) and one shared
+# insecure `agent` identity that Gaudi, Maude, and ephemeral child
+# agents assume. Agent-accessible = public/compromised; humans-only
+# files are group `humans`, which agent is never in.
+# Machines have no role here. Tailscale proves humans; this role is
+# only the thin Linux-account layer under that identity.
+
+principals_enabled: false        # per-host opt-in (host_vars)
+principals_manage_users: true
+principals_agent_shell: "/usr/sbin/nologin"  # set /bin/bash if agent needs SSH git
+principals_human_shell: "/bin/bash"
+principals_pin_ids: false        # pin uid/gid before fleet rollout
+
+principals_groups:
+  - {name: household}
+  - {name: humans}
+  - {name: agents}
+  - {name: admins}
+
+principals_users:
+  - name: jtmoulia
+    groups: [household, humans, admins]
+    shell: "{{ principals_human_shell }}"
+    create_home: true
+  - name: caitria
+    groups: [household, humans]
+    shell: "{{ principals_human_shell }}"
+    create_home: true
+  - name: agent
+    groups: [household, agents]
+    shell: "{{ principals_agent_shell }}"
+    create_home: true
+    # locked password, never sudo/docker/admins — enforced in tasks

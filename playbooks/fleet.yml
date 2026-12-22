@@ -1,0 +1,15 @@
+---
+# Fleet configuration, run remotely from the control node
+# (uberclaw or Thomas's laptop) over Tailscale SSH.
+#
+#   dotsible -p fleet --limit uberclaw --check --diff   # drift report
+#   dotsible -p fleet --limit uberclaw                  # apply
+#
+# Starts with the principals tiers role only; per-host opt-in via
+# host_vars `principals_enabled: true`. Machine-specific playbooks
+# (sam.yml, cog.yml, ...) stay local-run until each is ratified
+# for remote use.
+
+- hosts: fleet
+  roles:
+    - {role: principals, tags: principals}
