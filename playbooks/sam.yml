@@ -55,6 +55,9 @@
     - role: opencode
       tags: opencode
 
+    - role: pi
+      tags: pi
+
     - role: gh
       tags: gh
 

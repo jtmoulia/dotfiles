@@ -1,0 +1,58 @@
+---
+# pi agent config (~/.pi/agent). settings.json is templated because pi rewrites
+# it at runtime; the other config is symlinked into the repo.
+#
+# NB: the `claude` role owns ~/.claude (settings.json, statusline.sh). This role
+# only adds the ~/.claude/skills/* links, so the two roles converge rather than
+# fight over ~/.claude.
+
+- name: create ~/.pi/agent directory
+  file:
+    state: "directory"
+    path: "{{ pi_agent_dir }}"
+
+- name: create ~/.pi/agent/themes directory
+  file:
+    state: "directory"
+    path: "{{ pi_agent_dir }}/themes"
+
+- name: clone agent-tooling source repos
+  git:
+    repo: "{{ item.repo }}"
+    dest: "{{ item.dest }}"
+    version: "{{ item.version }}"
+    update: false
+  with_items: "{{ pi_source_repos }}"
+
+- name: template in settings.json
+  template:
+    src: "templates/settings.json.j2"
+    dest: "{{ pi_agent_dir }}/settings.json"
+    force: true
+
+- name: symlink in AGENTS.md
+  file:
+    state: "link"
+    src: "{{ role_path }}/files/AGENTS.md"
+    dest: "{{ pi_agent_dir }}/AGENTS.md"
+    force: true
+
+- name: symlink in theme
+  file:
+    state: "link"
+    src: "{{ pi_theme_source }}"
+    dest: "{{ pi_agent_dir }}/themes/{{ pi_theme }}.json"
+    force: true
+
+- name: create ~/.claude/skills directory
+  file:
+    state: "directory"
+    path: "~/.claude/skills"
+
+- name: symlink in claude skills
+  file:
+    state: "link"
+    src: "{{ item.src }}"
+    dest: "~/.claude/skills/{{ item.name }}"
+    force: true
+  with_items: "{{ claude_skill_links }}"

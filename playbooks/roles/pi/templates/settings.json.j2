@@ -1,0 +1,30 @@
+{
+  "lastChangelogVersion": {{ pi_last_changelog_version | to_json }},
+  "radiusIntroShown": {{ pi_radius_intro_shown | to_json }},
+  "defaultProvider": {{ pi_default_provider | to_json }},
+  "defaultModel": {{ pi_default_model | to_json }},
+  "editorPaddingX": {{ pi_editor_padding_x | to_json }},
+  "contextBar": {
+    "modelNames": {
+{% for key, value in pi_context_bar_model_names.items() %}
+      {{ key | to_json }}: {{ value | to_json }}{{ "," if not loop.last }}
+{% endfor %}
+    }
+  },
+  "packages": [
+{% for package in pi_packages %}
+    {{ package | to_json }}{{ "," if not loop.last }}
+{% endfor %}
+  ],
+  "extensions": [
+{% for extension in pi_extensions %}
+    {{ extension | to_json }}{{ "," if not loop.last }}
+{% endfor %}
+  ],
+  "skills": [
+{% for skill in pi_skills %}
+    {{ skill | to_json }}{{ "," if not loop.last }}
+{% endfor %}
+  ],
+  "theme": {{ pi_theme | to_json }}
+}

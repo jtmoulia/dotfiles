@@ -1,0 +1,82 @@
+---
+pi_agent_dir: "~/.pi/agent"
+pi_src_dir: "~/src"
+
+# settings.json is templated (not symlinked): pi rewrites it at runtime
+# (lastChangelogVersion, radiusIntroShown), so a symlink could be replaced by
+# an atomic rename. The template carries the runtime keys so runs converge.
+pi_last_changelog_version: "1.10.0"
+pi_radius_intro_shown: true
+pi_default_provider: "openrouter"
+pi_default_model: "deepseek/deepseek-v4.1-flash"
+pi_editor_padding_x: 2
+pi_context_bar_model_names:
+  "openrouter/deepseek/deepseek-v4.1-flash": "🐋"
+
+pi_packages:
+  - "../../src/mypi"
+  - "npm:pi-background@0.4.17"
+  - "npm:pi-away@0.1.5"
+  - "npm:pi-checkpoints@0.1.1"
+  - "npm:pi-tasklist@0.2.6"
+  - "npm:pi-goal-loop@0.2.6"
+  - "npm:pi-heads-up@0.1.7"
+  - "npm:@jmcombs/pi-1password@3.2.0"
+  - "npm:@thinkrail/pi-session-insights"
+  - "npm:@nijaru/pi-usage"
+
+pi_extensions:
+  - "-builtin:mcp"
+
+pi_skills:
+  - "../../src/hog-agent-skills/skills"
+  - "../../src/swarm-skills/skills"
+
+pi_theme: "hog-color"
+pi_theme_source: "~/src/hog-agent-skills/themes/hog-color.json"
+
+# hog-agent-skills is the only agent-tooling repo with a public remote.
+# mypi and swarm-skills are local-only checkouts (no remote configured), so
+# they cannot be cloned and are deliberately left out of this list.
+pi_source_repos:
+  - repo: "git@github.com:jtmoulia/hog-agent-skills.git"
+    dest: "{{ pi_src_dir }}/hog-agent-skills"
+    version: "main"
+
+# ~/.claude/skills symlinks, covering every skill dir in both
+# hog-agent-skills/skills and swarm-skills/skills.
+claude_skill_links:
+  - name: "1password"
+    src: "{{ pi_src_dir }}/hog-agent-skills/skills/1password"
+  - name: "btw"
+    src: "{{ pi_src_dir }}/hog-agent-skills/skills/btw"
+  - name: "dev-env"
+    src: "{{ pi_src_dir }}/hog-agent-skills/skills/dev-env"
+  - name: "eval-in-emacs"
+    src: "{{ pi_src_dir }}/hog-agent-skills/skills/eval-in-emacs"
+  - name: "gh"
+    src: "{{ pi_src_dir }}/hog-agent-skills/skills/gh"
+  - name: "org-notes"
+    src: "{{ pi_src_dir }}/hog-agent-skills/skills/org-notes"
+  - name: "srht"
+    src: "{{ pi_src_dir }}/hog-agent-skills/skills/srht"
+  - name: "tmux"
+    src: "{{ pi_src_dir }}/hog-agent-skills/skills/tmux"
+  - name: "zellij"
+    src: "{{ pi_src_dir }}/hog-agent-skills/skills/zellij"
+  - name: "agent-messaging"
+    src: "{{ pi_src_dir }}/swarm-skills/skills/agent-messaging"
+  - name: "counsel"
+    src: "{{ pi_src_dir }}/swarm-skills/skills/counsel"
+  - name: "muse-backbone"
+    src: "{{ pi_src_dir }}/swarm-skills/skills/muse-backbone"
+  - name: "orchestrator"
+    src: "{{ pi_src_dir }}/swarm-skills/skills/orchestrator"
+  - name: "orchestrator-topology"
+    src: "{{ pi_src_dir }}/swarm-skills/skills/orchestrator-topology"
+  - name: "pi-bridge"
+    src: "{{ pi_src_dir }}/swarm-skills/skills/pi-bridge"
+  - name: "roam-bridge"
+    src: "{{ pi_src_dir }}/swarm-skills/skills/roam-bridge"
+  - name: "session-status"
+    src: "{{ pi_src_dir }}/swarm-skills/skills/session-status"
