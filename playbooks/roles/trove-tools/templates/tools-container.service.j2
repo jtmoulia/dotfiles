@@ -1,0 +1,12 @@
+[Unit]
+Description=Tools container (dashboard + path-routed tools, tailnet only)
+After=network.target
+
+[Service]
+WorkingDirectory={{ trove_tools_src_dir }}/tools-container
+Environment=PORT={{ tools_container_port }}
+ExecStart={{ trove_tools_python }} {{ trove_tools_src_dir }}/tools-container/server.py
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

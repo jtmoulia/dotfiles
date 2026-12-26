@@ -1,0 +1,5 @@
+---
+# uberclaw host vars. Flip trove_tools_enabled to true after the
+# first check-mode review (see roles/trove-tools/README.md); until
+# then deploys need an explicit -e trove_tools_enabled=true.
+trove_tools_enabled: false

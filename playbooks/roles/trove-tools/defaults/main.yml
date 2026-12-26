@@ -1,0 +1,78 @@
+---
+# trove-tools: deploy Trove (artifact_merge.py) + tools-container
+# (dashboard/gateway) code from their private SourceHut repos to a
+# fleet host (uberclaw) as systemd *user* services.
+#
+# CODE ONLY. Trove content (~/artifact-shared.git bare repo + annex,
+# the server/writer clones) is never touched by this role; the only
+# content-adjacent value is ARTIFACT_CLONE in the unit template,
+# which points at the existing clone exactly as the live unit does.
+#
+# One role for both components: they share one deploy pattern
+# (pinned git checkout -> user unit -> restart on change -> health
+# GET) and one front door (tools-container reverse-proxies /trove/).
+# Split them if their lifecycles ever diverge.
+#
+# Live layout found Dec 25 2026 (uberclaw): code was unversioned
+# file copies in ~/artifact-merge and ~/tools-container with .bak
+# litter, units artifact-merge.service / tools-container.service in
+# ~/.config/systemd/user, linger on. This role therefore deploys to
+# fresh git checkouts under ~/src/ and repoints the units there;
+# the old copy dirs stay in place as the manual fallback until
+# deleted by hand.
+
+trove_tools_enabled: false        # per-host opt-in (host_vars)
+trove_tools_manage_serve: false   # tailscale serve config: assert-only unless true
+
+# Where the private repos are cloned. "control" (default): stage
+# pinned checkouts on the control machine and rsync them to the
+# host — works from any machine with git.sr.ht access, and the
+# host needs no SourceHut key (uberclaw has none, verified
+# Dec 25 2026: ls-remote from the host is permission-denied).
+# "host": git clone/pull on the host itself; requires a host SSH
+# key git.sr.ht accepts (e.g. RO deploy keys on both repos).
+trove_tools_clone_via: "control"
+trove_tools_stage_dir: "{{ lookup('env', 'HOME') }}/.cache/trove-tools-deploy"
+
+trove_tools_home: "/home/{{ ansible_user }}"
+trove_tools_src_dir: "{{ trove_tools_home }}/src"
+trove_tools_unit_dir: "{{ trove_tools_home }}/.config/systemd/user"
+trove_tools_python: "/usr/bin/python3"
+
+# Pinned known-good commits (CI green Dec 22 / Dec 25 2026).
+# Bump deliberately; rollback = pin the previous commit, re-run.
+# Set a version to "main" only if you really want track-head.
+trove_version: "a852b0505a97624107f4daf25c649faedbadbff3"
+tools_container_version: "8c42718ec6f90813b8735eccaf3fabc96d4e3529"
+
+trove_repo: "git@git.sr.ht:~jtmoulia/trove"
+tools_container_repo: "git@git.sr.ht:~jtmoulia/tools-container"
+
+trove_port: 8768
+tools_container_port: 8772
+# Existing content clone the Trove server reads/writes. Path only;
+# this role never creates, moves, or writes inside it.
+trove_artifact_clone: "{{ trove_tools_home }}/artifact-server-clone"
+
+# Health probes are GET (the Python servers 501 on HEAD).
+# Localhost URLs run on the host; tailnet URLs assert the
+# Tailscale Serve routes end-to-end from the host itself.
+trove_tools_health_urls:
+  - "http://127.0.0.1:{{ trove_port }}/api/list"
+  - "http://127.0.0.1:{{ tools_container_port }}/tools/"
+  - "https://uberclaw.tail9098b.ts.net/trove/"
+  - "https://uberclaw.tail9098b.ts.net/tools/"
+
+trove_tools_components:
+  - name: trove
+    repo: "{{ trove_repo }}"
+    version: "{{ trove_version }}"
+    dest: "{{ trove_tools_src_dir }}/trove"
+    unit: artifact-merge.service
+    template: artifact-merge.service.j2
+  - name: tools-container
+    repo: "{{ tools_container_repo }}"
+    version: "{{ tools_container_version }}"
+    dest: "{{ trove_tools_src_dir }}/tools-container"
+    unit: tools-container.service
+    template: tools-container.service.j2
