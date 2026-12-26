@@ -1,0 +1,33 @@
+---
+# Host half of the hub super-deploy. This role does NOT ship code — the private
+# `hubops` repo drives that from the operator's machine (which holds the source
+# checkouts). Here we only make the host a good, *inspectable* deploy target.
+
+- name: install deploy-target packages
+  become: yes
+  package:
+    name: "{{ hubdeploy_packages }}"
+    state: present
+
+- name: create deploy state directory on the host
+  file:
+    path: "{{ hubdeploy_state_dir }}"
+    state: directory
+    mode: 0755
+
+- name: install hub service health probe
+  copy:
+    src: files/hub-health.sh
+    dest: "~/.local/bin/hub-health"
+    mode: 0755
+
+- name: run the health probe once to validate it
+  command: "~/.local/bin/hub-health"
+  register: hubdeploy_health
+  changed_when: false
+  failed_when: false
+  check_mode: false  # read-only; run it even under --check so the report is real
+
+- name: report hub service health
+  debug:
+    msg: "{{ hubdeploy_health.stdout_lines }}"

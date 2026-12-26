@@ -1,0 +1,34 @@
+---
+# Host half of the hub super-deploy: make a machine a good deploy *target* and
+# keep its loopback services observable. The source inventory and the deploy
+# driver live in the private `hubops` repo; nothing private belongs here.
+
+# Packages the push-deploy primitive needs on the host (rsync for the sync,
+# git+python3+curl for the service smoke tests).
+hubdeploy_packages:
+  - rsync
+  - git
+  - python3
+  - curl
+
+# Where deploy receipts/state may be written on the host.
+hubdeploy_state_dir: "~/.local/state/hubdeploy"
+
+# The hub's loopback services to health-probe: name -> localhost port + path.
+# Ports and paths only: no secrets, no hostnames. Mirrors the tailnet serve map.
+hubdeploy_services:
+  briefing-server:
+    port: 8765
+    path: /
+  artifact-merge:
+    port: 8768
+    path: /
+  model-viewer:
+    port: 8769
+    path: /
+  tools-container:
+    port: 8772
+    path: /api/health
+  personal-org:
+    port: 8773
+    path: /

@@ -1,0 +1,21 @@
+---
+# Host provisioning for the hub (uberclaw): a headless Ubuntu server running the
+# household app services behind Tailscale Serve. This is the "dotsible half" of
+# the super-deploy.
+#
+# Run from cog, over ssh (cog -> uberclaw is allowed; Uberclaw -> cog is not and
+# is never wanted, so this direction is the only correct one):
+#     uv run bin/hub-dotsible.sh
+#
+# Scope: the push-deploy *driver* and its source->service inventory live in the
+# PRIVATE `hubops` repo, not here. This playbook only prepares uberclaw as a
+# deploy target and makes its loopback services observable, so nothing private
+# is needed on either side.
+
+- hosts: uberclaw
+  remote_user: "{{ local_user }}"
+  vars:
+    ansible_python_interpreter: /usr/bin/python3
+  roles:
+    - role: hubdeploy
+      tags: hubdeploy
