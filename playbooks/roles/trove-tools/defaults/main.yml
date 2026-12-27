@@ -42,7 +42,7 @@ trove_tools_python: "/usr/bin/python3"
 # Pinned known-good commits (CI green Dec 22 / Dec 25 2026).
 # Bump deliberately; rollback = pin the previous commit, re-run.
 # Set a version to "main" only if you really want track-head.
-trove_version: "a852b0505a97624107f4daf25c649faedbadbff3"
+trove_version: "42312941d418c0d8c809c987cb7aca034f3959f4"
 tools_container_version: "8c42718ec6f90813b8735eccaf3fabc96d4e3529"
 
 trove_repo: "git@git.sr.ht:~jtmoulia/trove"
