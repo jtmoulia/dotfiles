@@ -6,7 +6,7 @@
 #   dotsible -p fleet --limit uberclaw                  # apply
 #
 # Roles are per-host opt-in via host_vars (`principals_enabled`,
-# `trove_tools_enabled`); both ship false. Trove/tools deploy:
+# `trove_tools_enabled`, `neovim_enabled`); all ship false. Trove/tools deploy:
 #   dotsible -p fleet --limit uberclaw -t trove-tools --check --diff \
 #     -e trove_tools_enabled=true
 # Machine-specific playbooks (sam.yml, cog.yml, ...) stay local-run
@@ -16,3 +16,4 @@
   roles:
     - {role: principals, tags: principals}
     - {role: trove-tools, tags: trove-tools}
+    - {role: neovim, tags: neovim}

@@ -3,3 +3,7 @@
 # first check-mode review (see roles/trove-tools/README.md); until
 # then deploys need an explicit -e trove_tools_enabled=true.
 trove_tools_enabled: false
+
+# Neovim is the system editor; vim removed Dec 27 2026
+# (CVE-2026-160591). See roles/neovim.
+neovim_enabled: true
