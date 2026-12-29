@@ -1,0 +1,14 @@
+---
+- name: reload user systemd
+  ansible.builtin.systemd_service:
+    scope: user
+    daemon_reload: true
+
+- name: restart trove-tools services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    scope: user
+    state: restarted
+  loop: "{{ trove_tools_components | map(attribute='unit') | list + [trove_share_unit] }}"
+  loop_control:
+    label: "{{ item }}"

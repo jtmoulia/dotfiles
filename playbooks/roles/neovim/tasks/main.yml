@@ -1,0 +1,57 @@
+---
+# neovim tasks: install Neovim, make it the editor everywhere,
+# remove Vim. Check mode is the drift report.
+
+- name: neovim role disabled on this host
+  ansible.builtin.debug:
+    msg: "neovim_enabled is false for {{ inventory_hostname }}; skipping"
+  when: not (neovim_enabled | bool)
+
+- name: configure neovim as system editor
+  when: neovim_enabled | bool
+  block:
+    - name: install neovim
+      ansible.builtin.apt:
+        name: neovim
+        state: present
+      become: true
+
+    # Before removing vim, so editor/vi/vim never dangle.
+    - name: point editor alternatives at neovim
+      community.general.alternatives:
+        name: "{{ item }}"
+        path: "{{ neovim_path }}"
+      loop: "{{ neovim_alternatives }}"
+      become: true
+
+    # CVE-2026-160591: crafted file executes commands via Vim
+    # modeline/sandbox key codes. Absent, not purge: leftover
+    # rc config is harmless and matches the manual fix.
+    - name: remove vim packages
+      ansible.builtin.apt:
+        name: "{{ neovim_vim_packages }}"
+        state: absent
+      become: true
+      when: neovim_remove_vim | bool
+
+    - name: ensure system neovim config directory exists
+      ansible.builtin.file:
+        path: /etc/xdg/nvim
+        state: directory
+        mode: "0755"
+      become: true
+
+    - name: disable modelines system-wide
+      ansible.builtin.copy:
+        src: sysinit.vim
+        dest: /etc/xdg/nvim/sysinit.vim
+        mode: "0644"
+      become: true
+
+    - name: set git core.editor to neovim
+      community.general.git_config:
+        name: core.editor
+        scope: global
+        value: nvim
+      become: true
+      become_user: "{{ neovim_git_user }}"

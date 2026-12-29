@@ -1,0 +1,23 @@
+---
+# neovim: Neovim as the system editor, Vim removed.
+#
+# Codifies the Dec 27 2026 uberclaw fix for CVE-2026-160591
+# (Vim modeline/sandbox key-code command execution; no Ubuntu
+# backport at the time): install neovim, remove the vim
+# packages, point editor/vi/vim alternatives at nvim, set git's
+# core.editor, and disable modelines system-wide (Neovim enables
+# them by default; user config can still override).
+
+neovim_enabled: false            # per-host opt-in (host_vars)
+neovim_remove_vim: true          # remove vim packages (CVE-2026-160591)
+neovim_vim_packages:
+  - vim
+  - vim-tiny
+  - vim-common
+  - vim-runtime
+neovim_alternatives:
+  - editor
+  - vi
+  - vim
+neovim_path: /usr/bin/nvim
+neovim_git_user: "{{ ansible_user }}"

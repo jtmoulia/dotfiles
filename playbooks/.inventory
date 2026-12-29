@@ -5,3 +5,13 @@ localhost ansible_connection=local
 # 2222 (see agent-toolkit: bootstrap/gaudi-ssh-bootstrap.sh).
 [agents]
 gaudi ansible_host=127.0.0.1 ansible_port=2222 ansible_user=root
+
+# Fleet boxes, reached by tailnet name; Tailscale is transport +
+# human identity, SSH keys are the Ansible credential. Machines
+# are inventory entries only — no identity role in the principals
+# registry (see playbooks/roles/principals).
+[fleet]
+uberclaw ansible_host=uberclaw.tail9098b.ts.net
+sam ansible_host=sam.tail9098b.ts.net
+hab ansible_host=hab.tail9098b.ts.net
+# cog ansible_host=cog.tail9098b.ts.net   # offline Dec 22 2026

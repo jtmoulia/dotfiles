@@ -1,0 +1,13 @@
+[Unit]
+Description=artifact-merge web server (merge-based, tailnet only)
+After=network.target
+
+[Service]
+Environment=ARTIFACT_CLONE={{ trove_artifact_clone }}
+{% if trove_share_base_url %}Environment=TROVE_SHARE_BASE_URL={{ trove_share_base_url }}
+{% endif %}Environment=PATH={{ trove_tools_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart={{ trove_tools_python }} {{ trove_tools_src_dir }}/trove/artifact_merge.py serve --host 127.0.0.1 --port {{ trove_port }}
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
