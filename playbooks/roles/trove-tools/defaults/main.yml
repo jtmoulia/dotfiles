@@ -39,17 +39,19 @@ trove_tools_src_dir: "{{ trove_tools_home }}/src"
 trove_tools_unit_dir: "{{ trove_tools_home }}/.config/systemd/user"
 trove_tools_python: "/usr/bin/python3"
 
-# Pinned known-good commits (live on uberclaw Dec 28 2026;
-# trove 6c33545 CSV viewer, tools-container 8f9d3cc live-agents).
+# Pinned known-good commits (trove 7f60e7e share links, bumped
+# Dec 29 2026; tools-container 8f9d3cc live-agents).
 # Bump deliberately; rollback = pin the previous commit, re-run.
 # Set a version to "main" only if you really want track-head.
-trove_version: "6c33545ce984c55f0aea2a736d50463937f73b3e"
+trove_version: "7f60e7e562729699801383b399c5cbd7c7760766"
 tools_container_version: "8f9d3cc594b325d560d2a7f7fe8cd80a152d5308"
 
 trove_repo: "git@git.sr.ht:~jtmoulia/trove"
 tools_container_repo: "git@git.sr.ht:~jtmoulia/tools-container"
 
 trove_port: 8768
+trove_share_port: 8774
+trove_share_unit: trove-share.service
 tools_container_port: 8772
 # Existing content clone the Trove server reads/writes. Path only;
 # this role never creates, moves, or writes inside it.
