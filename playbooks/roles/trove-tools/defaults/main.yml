@@ -39,11 +39,12 @@ trove_tools_src_dir: "{{ trove_tools_home }}/src"
 trove_tools_unit_dir: "{{ trove_tools_home }}/.config/systemd/user"
 trove_tools_python: "/usr/bin/python3"
 
-# Pinned known-good commits (CI green Dec 22 / Dec 25 2026).
+# Pinned known-good commits (live on uberclaw Dec 28 2026;
+# trove 6c33545 CSV viewer, tools-container 8f9d3cc live-agents).
 # Bump deliberately; rollback = pin the previous commit, re-run.
 # Set a version to "main" only if you really want track-head.
-trove_version: "97a13a2cad53e28bcaa0bf71ffc4a3e5c1963861"
-tools_container_version: "8c42718ec6f90813b8735eccaf3fabc96d4e3529"
+trove_version: "6c33545ce984c55f0aea2a736d50463937f73b3e"
+tools_container_version: "8f9d3cc594b325d560d2a7f7fe8cd80a152d5308"
 
 trove_repo: "git@git.sr.ht:~jtmoulia/trove"
 tools_container_repo: "git@git.sr.ht:~jtmoulia/tools-container"
@@ -53,6 +54,9 @@ tools_container_port: 8772
 # Existing content clone the Trove server reads/writes. Path only;
 # this role never creates, moves, or writes inside it.
 trove_artifact_clone: "{{ trove_tools_home }}/artifact-server-clone"
+# Public share-link base (separate listener); live unit carried
+# this env Dec 28 2026 — keep it or share links break.
+trove_share_base_url: "https://uberclaw.tail9098b.ts.net:10000"
 
 # Health probes are GET (the Python servers 501 on HEAD).
 # Localhost URLs run on the host; tailnet URLs assert the

@@ -1,8 +1,8 @@
 ---
-# uberclaw host vars. Flip trove_tools_enabled to true after the
-# first check-mode review (see roles/trove-tools/README.md); until
-# then deploys need an explicit -e trove_tools_enabled=true.
-trove_tools_enabled: false
+# uberclaw host vars. First real trove-tools run Dec 28 2026
+# (Thomas approved; changed=4, health GETs 200). Plain fleet
+# runs now include the deploy.
+trove_tools_enabled: true
 
 # Neovim is the system editor; vim removed Dec 27 2026
 # (CVE-2026-160591). See roles/neovim.
