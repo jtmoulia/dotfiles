@@ -1,0 +1,61 @@
+# Managed by Ansible (trove-tools role). Front door for
+# https://uberclaw.tail9098b.ts.net (443 via Tailscale Funnel).
+#
+# Tailscale terminates TLS and proxies to this listener on
+# loopback. Public Funnel requests carry
+# "Tailscale-Funnel-Request: ?1" (set/overwritten by tailscaled,
+# verified unspoofable Dec 29 2026); tailnet Serve requests do
+# not. Public traffic may only reach /s/* (share listener);
+# everything else 404s. Tailnet traffic routes as before.
+#
+# Site address must be ":port" + bind, NOT "127.0.0.1:port":
+# the latter host-matches and real Host headers fall through to
+# an empty 200 (caught in rehearsal Dec 29 2026).
+{
+	auto_https off
+	admin off
+}
+:{{ trove_frontdoor_port }} {
+	bind 127.0.0.1
+	log {
+		output file /var/log/caddy/access.log
+	}
+	@funnelShare {
+		header Tailscale-Funnel-Request *
+		path /s /s/*
+	}
+	handle @funnelShare {
+		reverse_proxy 127.0.0.1:{{ trove_share_port }} {
+			header_up X-Forwarded-For {header.X-Forwarded-For}
+			header_up X-Forwarded-Host {header.X-Forwarded-Host}
+			header_up X-Forwarded-Proto {header.X-Forwarded-Proto}
+		}
+	}
+	@funnel header Tailscale-Funnel-Request *
+	handle @funnel {
+		respond "not found" 404
+	}
+	@share path /s /s/*
+	handle @share {
+		reverse_proxy 127.0.0.1:{{ trove_share_port }} {
+			header_up X-Forwarded-For {header.X-Forwarded-For}
+			header_up X-Forwarded-Host {header.X-Forwarded-Host}
+			header_up X-Forwarded-Proto {header.X-Forwarded-Proto}
+		}
+	}
+	@openclaw path /oauth /oauth/* /openclaw /openclaw/*
+	handle @openclaw {
+		reverse_proxy 127.0.0.1:{{ trove_openclaw_port }} {
+			header_up X-Forwarded-For {header.X-Forwarded-For}
+			header_up X-Forwarded-Host {header.X-Forwarded-Host}
+			header_up X-Forwarded-Proto {header.X-Forwarded-Proto}
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:{{ tools_container_port }} {
+			header_up X-Forwarded-For {header.X-Forwarded-For}
+			header_up X-Forwarded-Host {header.X-Forwarded-Host}
+			header_up X-Forwarded-Proto {header.X-Forwarded-Proto}
+		}
+	}
+}

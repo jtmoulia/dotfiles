@@ -36,7 +36,7 @@ Once `trove_tools_enabled: true` is set in
 and a plain fleet run includes the deploy. It ships `false` so the
 first real run is a deliberate act after reviewing check-mode diff.
 
-No sudo/become: units are user-scope, checkouts are in `~/src/`.
+Units are user-scope, checkouts in `~/src/`; become only for caddy install/config (443 front door).
 (dotsible still passes `--ask-become-pass`; nothing here uses it.)
 
 ## Updating / rollback
@@ -53,13 +53,19 @@ First apply migrates the units from the old unversioned copy dirs
 place as fallback; delete them manually once the new layout has
 run clean for a while.
 
-## Tailscale Serve
+## Tailscale Serve / 443 front door
 
-Default is assert-only: the role reads `tailscale serve status`,
-asserts `/trove` and `/tools` route to tools-container, and
-health-GETs the tailnet URLs. It does not rewrite serve config,
-because the live table carries routes this role does not own
-(openclaw, briefing, matrix, legacy per-port entries).
-`trove_tools_manage_serve: true` additionally ensures the two
-paths additively (`tailscale serve --bg --set-path ...`); it still
-never removes or rewrites other routes. No Funnel, ever.
+443 is Tailscale Funnel -> Caddy on 127.0.0.1:8775 (this role
+installs caddy + /etc/caddy/Caddyfile). Tailscale terminates TLS;
+public Funnel requests carry `Tailscale-Funnel-Request: ?1`
+(tailscaled-set, unspoofable) and Caddy only lets them reach
+`/s/*` (share listener). All other paths are tailnet-only and
+404 publicly. Tailnet routing: `/s/*` share listener,
+`/oauth|/openclaw` OpenClaw, everything else tools-container.
+
+Never re-add per-path 443 serve handlers: they would bypass the
+front door. Default is assert-only (funnel root -> 8775 present);
+`trove_tools_manage_serve: true` ensures the funnel root.
+Rollback: `tailscale funnel --https=443 off`, re-add the old
+per-path serve handlers to 8772/18789, share links back to
+:10000 (funnel /s there kept as fallback).

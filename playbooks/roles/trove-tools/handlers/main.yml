@@ -12,3 +12,9 @@
   loop: "{{ trove_tools_components | map(attribute='unit') | list + [trove_share_unit] }}"
   loop_control:
     label: "{{ item }}"
+
+- name: restart caddy front door
+  ansible.builtin.systemd_service:
+    name: caddy
+    state: restarted
+  become: true

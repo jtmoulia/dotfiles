@@ -51,6 +51,10 @@ tools_container_repo: "git@git.sr.ht:~jtmoulia/tools-container"
 
 trove_port: 8768
 trove_share_port: 8774
+# 443 front door (Caddy on loopback, Tailscale Funnel in front):
+# public /s/* only, all other paths tailnet-only. Dec 29 2026.
+trove_frontdoor_port: 8775
+trove_openclaw_port: 18789
 trove_share_unit: trove-share.service
 tools_container_port: 8772
 # Existing content clone the Trove server reads/writes. Path only;
@@ -58,7 +62,7 @@ tools_container_port: 8772
 trove_artifact_clone: "{{ trove_tools_home }}/artifact-server-clone"
 # Public share-link base (separate listener); live unit carried
 # this env Dec 28 2026 — keep it or share links break.
-trove_share_base_url: "https://uberclaw.tail9098b.ts.net:10000"
+trove_share_base_url: "https://uberclaw.tail9098b.ts.net"
 
 # Health probes are GET (the Python servers 501 on HEAD).
 # Localhost URLs run on the host; tailnet URLs assert the

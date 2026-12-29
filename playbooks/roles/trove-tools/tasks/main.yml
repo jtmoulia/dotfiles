@@ -118,6 +118,31 @@
         scope: user
         enabled: true
 
+    # 443 front door: Caddy (system service, loopback only)
+    # behind Tailscale Funnel. Public requests carry
+    # Tailscale-Funnel-Request and may only reach /s/*.
+    - name: install caddy (443 front door)
+      ansible.builtin.apt:
+        name: caddy
+        state: present
+      become: true
+
+    - name: install front-door Caddyfile
+      ansible.builtin.template:
+        src: Caddyfile.j2
+        dest: /etc/caddy/Caddyfile
+        mode: "0644"
+        validate: "caddy validate --adapter caddyfile --config %s"
+      become: true
+      notify: restart caddy front door
+
+    - name: enable caddy front door
+      ansible.builtin.systemd_service:
+        name: caddy
+        enabled: true
+        state: started
+      become: true
+
     # Read-only route assertion. Changing serve config is opt-in
     # (trove_tools_manage_serve) and deliberately not templated
     # here yet: the live serve table also carries routes this role
@@ -131,26 +156,21 @@
     - name: assert trove and tools serve routes exist
       ansible.builtin.assert:
         that:
-          - "'/trove' in trove_tools_serve_status.stdout"
-          - "'/tools' in trove_tools_serve_status.stdout"
-          - "'127.0.0.1:' ~ tools_container_port in trove_tools_serve_status.stdout"
+          - "'127.0.0.1:' ~ trove_frontdoor_port in trove_tools_serve_status.stdout"
         fail_msg: >-
-          Tailscale Serve routes for /trove and /tools -> 127.0.0.1:{{ tools_container_port }}
-          not found. Inspect `tailscale serve status` on the host;
+          Tailscale Funnel 443 -> 127.0.0.1:{{ trove_frontdoor_port }}
+          (Caddy front door) not found. Inspect `tailscale funnel status` on the host;
           this role does not rewrite serve config unless
           trove_tools_manage_serve is set (see README).
       when: not ansible_check_mode
 
-    # Opt-in only, additive per-path (does not touch other routes).
-    - name: ensure trove and tools serve paths (opt-in)
+    # Opt-in only: 443 Funnel root -> Caddy front door. Never
+    # re-add per-path 443 serve handlers (/trove etc.): they
+    # would bypass the front door's public/tailnet split.
+    - name: ensure 443 funnel front door (opt-in)
       ansible.builtin.command: >-
-        tailscale serve --bg --set-path {{ item.path }}
-        http://127.0.0.1:{{ tools_container_port }}{{ item.path }}
-      loop:
-        - {path: /trove}
-        - {path: /tools}
-      loop_control:
-        label: "{{ item.path }}"
+        tailscale funnel --bg --https=443 --set-path /
+        http://127.0.0.1:{{ trove_frontdoor_port }}
       changed_when: true
       when: trove_tools_manage_serve | bool
 
