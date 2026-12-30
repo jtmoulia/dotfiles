@@ -39,11 +39,11 @@ trove_tools_src_dir: "{{ trove_tools_home }}/src"
 trove_tools_unit_dir: "{{ trove_tools_home }}/.config/systemd/user"
 trove_tools_python: "/usr/bin/python3"
 
-# Pinned known-good commits (trove 7f60e7e share links, bumped
-# Dec 29 2026; tools-container 8f9d3cc live-agents).
+# Pinned known-good commits (trove f1737c6 phone-menu sheets +
+# purpose line, bumped Dec 29 2026; tools-container 8f9d3cc live-agents).
 # Bump deliberately; rollback = pin the previous commit, re-run.
 # Set a version to "main" only if you really want track-head.
-trove_version: "7f60e7e562729699801383b399c5cbd7c7760766"
+trove_version: "f1737c6a8a23c160841cf9efcb1ec64c0e92e674"
 tools_container_version: "8f9d3cc594b325d560d2a7f7fe8cd80a152d5308"
 
 trove_repo: "git@git.sr.ht:~jtmoulia/trove"
