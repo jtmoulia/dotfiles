@@ -58,6 +58,15 @@
     - role: pi
       tags: pi
 
+    # Trove client: tool checkout, personal store clone, write path.
+    # The server half is the trove-tools role (fleet.yml, uberclaw).
+    # trove_annex_from_server is false because git-annex is already
+    # installed here; the role's probe skips the package install (this
+    # host has no non-interactive sudo).
+    - role: trove-client
+      tags: trove-client
+      trove_agent_name: sam
+
     - role: home
       tags: home
 
