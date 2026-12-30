@@ -136,9 +136,17 @@ export npm_config_prefix="$HOME/.local"
 #   eval "$(op signin)"; export AUTH_TOKEN=$(op read "op://Private/Bird CLI/auth_token") CT0=$(op read "op://Private/Bird CLI/ct0")
 export PATH="$HOME/.npm-global/bin:$PATH"
 
-# tmux pane/window titles: show whether the shell is running a foreground
-# command (◐) or waiting at the prompt (○). Prezto's terminal module skips
-# auto-title inside tmux, so set OSC 2 titles here.
+# tmux pane/window titles: a spinner glyph while a foreground command runs,
+# nothing (just the directory) when the shell is back at the prompt, so the
+# busy state is the only thing the title ever has to shout about. Prezto's
+# terminal module skips auto-title inside tmux, so set OSC 2 titles here.
+# These strings are rendered in the tmux window list (window-status-format in
+# tmux.conf), so keep them short.
+#
+# The glyph is a single static spinner frame: animating it would mean a
+# background writer racing the foreground command's own output on the tty.
+# Pi's own title (mypi tab-title extension) does animate, since it renders
+# from an in-process timer rather than the terminal.
 if [[ -n "$TMUX" ]]; then
   autoload -Uz add-zsh-hook
 
@@ -151,20 +159,20 @@ if [[ -n "$TMUX" ]]; then
     cmd="${cmd//[[:space:]]##/ }"
     cmd="${cmd## }"
     cmd="${cmd%% }"
-    if (( ${#cmd} > 40 )); then
-      cmd="${cmd[1,40]}…"
+    if (( ${#cmd} > 30 )); then
+      cmd="${cmd[1,30]}…"
     fi
-    printf '\e]2;◐ working: %s\a' "${cmd:-?}"
+    printf '\e]2;⠋ %s\a' "${cmd:-?}"
   }
 
   function _tmux-title-set-waiting {
     emulate -L zsh
     setopt localoptions multibyte
     local dir="${PWD/#$HOME/~}"
-    if (( ${#dir} > 40 )); then
-      dir="…${dir[-39,-1]}"
+    if (( ${#dir} > 30 )); then
+      dir="…${dir[-29,-1]}"
     fi
-    printf '\e]2;○ waiting: %s\a' "$dir"
+    printf '\e]2;%s\a' "$dir"
   }
 
   add-zsh-hook preexec _tmux-title-set-working
