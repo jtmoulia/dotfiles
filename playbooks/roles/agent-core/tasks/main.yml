@@ -1,0 +1,43 @@
+---
+# agent-core: the minimum every Muse agent VM needs before the
+# service roles make sense. Deliberately small — the SSH door and the
+# reverse tunnel that lets the control node reach the VM are installed
+# by the one hand-run bootstrap (agent-toolkit:
+# bootstrap/gaudi-ssh-bootstrap.sh) and are preconditions of running
+# this playbook remotely at all, so they are asserted, not managed,
+# here.
+
+- name: ensure agent home directories exist
+  file:
+    path: "{{ item.path }}"
+    state: "directory"
+    mode: "{{ item.mode }}"
+  loop:
+    - {path: "{{ agent_home }}/.ssh", mode: "0700"}
+    - {path: "{{ agent_home }}/hooks/scripts", mode: "0755"}
+    - {path: "{{ agent_home }}/hooks/state", mode: "0755"}
+    - {path: "{{ agent_home }}/.local/bin", mode: "0755"}
+
+- name: check the agent-toolkit checkout is present
+  stat:
+    path: "{{ agent_toolkit_path }}/README.md"
+  register: agent_toolkit_stat
+
+- name: fail clearly when the toolkit is missing
+  fail:
+    msg: >-
+      agent-toolkit not found at {{ agent_toolkit_path }}. Clone it first:
+      git clone {{ agent_toolkit_repo }} {{ agent_toolkit_path }}
+      (dotfiles roles deploy the toolkit's tools; they do not carry
+      copies of them.)
+  when: not agent_toolkit_stat.stat.exists
+
+- name: record the toolkit revision in use
+  command: "git -C {{ agent_toolkit_path }} rev-parse --short HEAD"
+  register: agent_toolkit_rev
+  changed_when: false
+  check_mode: false
+
+- name: report
+  debug:
+    msg: "agent-core ok: {{ agent_name }} home {{ agent_home }}, toolkit @ {{ agent_toolkit_rev.stdout }}"

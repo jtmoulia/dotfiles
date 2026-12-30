@@ -29,7 +29,7 @@ otherwise you won't be able to connect to the network:
 Install the Python dependencies via uv:
 
 ```shell
-# pacman -S python-uv
+# pacman -S python-uv   (Arch)   /   # dnf install uv   (Fedora)
 $ uv sync
 ```
 

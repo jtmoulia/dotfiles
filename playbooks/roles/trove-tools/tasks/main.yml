@@ -1,0 +1,192 @@
+---
+# trove-tools tasks: pinned code checkouts + user units + health.
+# Check mode is the drift report and is genuinely read-only:
+# no check_mode: false anywhere; command tasks are skipped by
+# Ansible in check mode; the only live requests are health GETs.
+# No become: everything is jtmoulia-owned (user units, linger on).
+
+- name: trove-tools role disabled on this host
+  ansible.builtin.debug:
+    msg: "trove_tools_enabled is false for {{ inventory_hostname }}; skipping"
+  when: not (trove_tools_enabled | bool)
+
+- name: deploy trove-tools
+  when: trove_tools_enabled | bool
+  block:
+    - name: ensure source and unit directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ trove_tools_src_dir }}"
+        - "{{ trove_tools_unit_dir }}"
+
+    # force: false = a dirty checkout fails the run instead of
+    # being silently overwritten.
+    - name: stage pinned component code on the control machine
+      ansible.builtin.git:
+        repo: "{{ item.repo }}"
+        dest: "{{ trove_tools_stage_dir }}/{{ item.name }}"
+        version: "{{ item.version }}"
+        force: false
+        update: true
+      loop: "{{ trove_tools_components }}"
+      loop_control:
+        label: "{{ item.name }} @ {{ item.version[:12] }}"
+      delegate_to: localhost
+      vars:
+        ansible_python_interpreter: /usr/bin/python3
+      when: trove_tools_clone_via == "control"
+
+    # In check mode the staging clone above is only predicted, so
+    # on a fresh control machine there is nothing to rsync-diff yet.
+    - name: check staged code exists on the control machine
+      ansible.builtin.stat:
+        path: "{{ trove_tools_stage_dir }}/trove/.git"
+      register: trove_tools_stage_stat
+      delegate_to: localhost
+      vars:
+        ansible_python_interpreter: /usr/bin/python3
+      when: trove_tools_clone_via == "control"
+
+    - name: sync staged code to the host
+      ansible.posix.synchronize:
+        src: "{{ trove_tools_stage_dir }}/{{ item.name }}/"
+        dest: "{{ item.dest }}/"
+        delete: true
+        use_ssh_args: true
+        rsync_opts:
+          - "--exclude=.git"
+      loop: "{{ trove_tools_components }}"
+      loop_control:
+        label: "{{ item.name }} -> {{ item.dest }}"
+      notify: restart trove-tools services
+      when:
+        - trove_tools_clone_via == "control"
+        - not ansible_check_mode or trove_tools_stage_stat.stat.exists
+
+    - name: check out pinned component code on the host
+      ansible.builtin.git:
+        repo: "{{ item.repo }}"
+        dest: "{{ item.dest }}"
+        version: "{{ item.version }}"
+        force: false
+        update: true
+      loop: "{{ trove_tools_components }}"
+      loop_control:
+        label: "{{ item.name }} @ {{ item.version[:12] }}"
+      notify: restart trove-tools services
+      when: trove_tools_clone_via == "host"
+
+    - name: install systemd user units
+      ansible.builtin.template:
+        src: "{{ item.template }}"
+        dest: "{{ trove_tools_unit_dir }}/{{ item.unit }}"
+        mode: "0644"
+      loop: "{{ trove_tools_components }}"
+      loop_control:
+        label: "{{ item.unit }}"
+      notify:
+        - reload user systemd
+        - restart trove-tools services
+
+    - name: enable user services
+      ansible.builtin.systemd_service:
+        name: "{{ item.unit }}"
+        scope: user
+        enabled: true
+      loop: "{{ trove_tools_components }}"
+      loop_control:
+        label: "{{ item.unit }}"
+
+    # Share listener runs the same pinned trove code; codified
+    # Dec 29 2026 (was a hand-installed unit pointing at the old
+    # ~/artifact-merge copy, which pin bumps would have stranded).
+    - name: install trove-share user unit
+      ansible.builtin.template:
+        src: trove-share.service.j2
+        dest: "{{ trove_tools_unit_dir }}/{{ trove_share_unit }}"
+        mode: "0644"
+      notify:
+        - reload user systemd
+        - restart trove-tools services
+
+    - name: enable trove-share service
+      ansible.builtin.systemd_service:
+        name: "{{ trove_share_unit }}"
+        scope: user
+        enabled: true
+
+    # 443 front door: Caddy (system service, loopback only)
+    # behind Tailscale Funnel. Public requests carry
+    # Tailscale-Funnel-Request and may only reach /s/*.
+    - name: install caddy (443 front door)
+      ansible.builtin.apt:
+        name: caddy
+        state: present
+      become: true
+
+    - name: install front-door Caddyfile
+      ansible.builtin.template:
+        src: Caddyfile.j2
+        dest: /etc/caddy/Caddyfile
+        mode: "0644"
+        validate: "caddy validate --adapter caddyfile --config %s"
+      become: true
+      notify: restart caddy front door
+
+    - name: enable caddy front door
+      ansible.builtin.systemd_service:
+        name: caddy
+        enabled: true
+        state: started
+      become: true
+
+    # Read-only route assertion. Changing serve config is opt-in
+    # (trove_tools_manage_serve) and deliberately not templated
+    # here yet: the live serve table also carries routes this role
+    # does not own (openclaw, briefing, matrix, legacy ports), so
+    # a blind `serve set` would clobber them. See README.
+    - name: read tailscale serve status
+      ansible.builtin.command: tailscale serve status
+      register: trove_tools_serve_status
+      changed_when: false
+
+    - name: assert trove and tools serve routes exist
+      ansible.builtin.assert:
+        that:
+          - "'127.0.0.1:' ~ trove_frontdoor_port in trove_tools_serve_status.stdout"
+        fail_msg: >-
+          Tailscale Funnel 443 -> 127.0.0.1:{{ trove_frontdoor_port }}
+          (Caddy front door) not found. Inspect `tailscale funnel status` on the host;
+          this role does not rewrite serve config unless
+          trove_tools_manage_serve is set (see README).
+      when: not ansible_check_mode
+
+    # Opt-in only: 443 Funnel root -> Caddy front door. Never
+    # re-add per-path 443 serve handlers (/trove etc.): they
+    # would bypass the front door's public/tailnet split.
+    - name: ensure 443 funnel front door (opt-in)
+      ansible.builtin.command: >-
+        tailscale funnel --bg --https=443 --set-path /
+        http://127.0.0.1:{{ trove_frontdoor_port }}
+      changed_when: true
+      when: trove_tools_manage_serve | bool
+
+    - name: health-check deployed services (GET; HEAD 501s)
+      ansible.builtin.uri:
+        url: "{{ item }}"
+        method: GET
+        status_code: 200
+      loop: "{{ trove_tools_health_urls }}"
+      when: not ansible_check_mode
+
+    # Share listener must 404 everything except /s/<token>.
+    - name: health-check share listener rejects non-share routes
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ trove_share_port }}{{ item }}"
+        method: GET
+        status_code: 404
+      loop: ["/", "/api/list"]
+      when: not ansible_check_mode

@@ -3,6 +3,9 @@ name = "dotfiles"
 version = "0.1.0"
 description = "jtmoulia's dotfiles"
 readme = "README.md"
+authors = [
+    { name = "Thomas Moulia", email = "jtmoulia@pocketknife.io" },
+]
 requires-python = ">=3.13"
 license = "BSD-3-Clause"
 dependencies = [

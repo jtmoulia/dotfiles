@@ -1,0 +1,45 @@
+---
+# principals tasks: groups + users + memberships only.
+# Does NOT set passwords, install SSH keys, manage sudoers, or
+# create Trove repos/env — see trove-meta provision-principals.sh.
+# Check mode is the drift report.
+
+- name: principals role disabled on this host
+  debug:
+    msg: "principals_enabled is false for {{ inventory_hostname }}; skipping"
+  when: not principals_enabled
+
+- name: ensure principal groups exist
+  group:
+    name: "{{ item.name }}"
+    state: present
+  loop: "{{ principals_groups }}"
+  become: true
+  when: principals_enabled
+
+- name: ensure principal users exist with tier memberships
+  user:
+    name: "{{ item.name }}"
+    groups: "{{ item.groups }}"
+    append: false
+    shell: "{{ item.shell }}"
+    create_home: "{{ item.create_home | default(true) }}"
+    password_lock: "{{ item.name == 'agent' }}"
+    state: present
+  loop: "{{ principals_users }}"
+  become: true
+  when: principals_enabled and principals_manage_users
+
+- name: assert agent is not in humans/admins/sudo/docker
+  command: "id -nG agent"
+  register: principals_agent_groups
+  changed_when: false
+  check_mode: false
+  when: principals_enabled and principals_manage_users
+
+- name: fail if agent escaped its tier
+  fail:
+    msg: "agent groups {{ principals_agent_groups.stdout }} violate the insecure-agent tier"
+  when:
+    - principals_enabled and principals_manage_users
+    - principals_agent_groups.stdout.split() | intersect(['humans', 'admins', 'sudo', 'wheel', 'docker']) | length > 0

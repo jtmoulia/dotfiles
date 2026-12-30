@@ -1,0 +1,22 @@
+---
+# Muse agent VM configuration.
+#
+# Control node: uberclaw. Run via dotsible like any other playbook:
+#   dotsible -p agent
+# The `agents` inventory group (playbooks/.inventory) reaches each agent
+# VM over its always-up reverse SSH tunnel (for gaudi: uberclaw loopback
+# 2222). The tunnel + SSH door are the one hand-run bootstrap on a fresh
+# VM (agent-toolkit: bootstrap/gaudi-ssh-bootstrap.sh); everything after
+# that is this playbook.
+#
+# Roles deploy the shared tooling from the agent-toolkit checkout on the
+# target (dotfiles requires the toolkit; it does not duplicate it):
+#   https://git.sr.ht/~jtmoulia/gaudi-workspace
+#
+# Check mode is the drift report:
+#   ansible-playbook -i playbooks/.inventory playbooks/agent.yml --check --diff
+
+- hosts: agents
+  roles:
+    - {role: agent-core, tags: agent-core}
+    - {role: agent-wake, tags: agent-wake}

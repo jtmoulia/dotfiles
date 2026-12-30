@@ -1,0 +1,6 @@
+---
+# Fleet-wide defaults. Most modern boxes ship python3 only;
+# ansible.cfg's /usr/bin/python assumption already needed this
+# override for gaudi (host_vars/gaudi.yml).
+ansible_python_interpreter: "/usr/bin/python3"
+ansible_user: "jtmoulia"

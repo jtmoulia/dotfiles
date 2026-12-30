@@ -12,6 +12,7 @@
     state: "link"
     src: "{{ role_path }}/files/gitconfig"
     dest: "~/.gitconfig"
+    force: true
 
 - name: symlink in global git excludes
   file:

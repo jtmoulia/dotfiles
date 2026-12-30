@@ -11,3 +11,4 @@
     state: "link"
     src: "{{ role_path }}/files/tmux.conf"
     dest: "~/.tmux.conf"
+    force: yes
