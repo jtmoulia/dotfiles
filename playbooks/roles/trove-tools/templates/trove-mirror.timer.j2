@@ -1,0 +1,9 @@
+[Unit]
+Description=Sync the Trove tool mirror from sr.ht every {{ trove_tools_mirror_interval_human }}
+
+[Timer]
+OnBootSec={{ trove_tools_mirror_on_boot }}
+OnUnitActiveSec={{ trove_tools_mirror_interval }}
+
+[Install]
+WantedBy=timers.target

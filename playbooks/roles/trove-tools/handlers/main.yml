@@ -18,3 +18,9 @@
     name: caddy
     state: restarted
   become: true
+
+- name: restart tool-mirror timer
+  ansible.builtin.systemd_service:
+    name: "{{ trove_tools_mirror_timer }}"
+    scope: user
+    state: restarted

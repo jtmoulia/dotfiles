@@ -143,6 +143,111 @@
         state: started
       become: true
 
+    # --- tool-repo mirror: keep ~/trove.git current with sr.ht ---------
+    # Client hosts without a SourceHut key clone this over the tailnet,
+    # so it must not go stale (it rotted once; see defaults/README).
+    # Every task carries `tags: trove-mirror` so it can run on its own:
+    #   dotsible -p fleet -t trove-mirror
+    - name: check the tool mirror exists
+      ansible.builtin.stat:
+        path: "{{ trove_tools_mirror_repo }}/HEAD"
+      register: trove_tools_mirror_stat
+      tags: trove-mirror
+
+    - name: read the tool mirror's configured remotes
+      ansible.builtin.command: git -C {{ trove_tools_mirror_repo }} remote
+      register: trove_tools_mirror_remotes
+      changed_when: false
+      when: trove_tools_mirror_stat.stat.exists
+      tags: trove-mirror
+
+    - name: assert the tool mirror has no remote other than origin
+      ansible.builtin.assert:
+        that:
+          - trove_tools_mirror_remotes.stdout_lines | default([]) | difference(['origin']) | length == 0
+        fail_msg: >-
+          {{ trove_tools_mirror_repo }} has remotes
+          {{ trove_tools_mirror_remotes.stdout_lines | default([]) }};
+          expected none or origin only. Inspect the mirror by hand —
+          this role will not repoint a remote it did not set.
+      when: trove_tools_mirror_stat.stat.exists
+      tags: trove-mirror
+
+    - name: configure the tool mirror's origin
+      ansible.builtin.command: >-
+        git -C {{ trove_tools_mirror_repo }} remote add origin {{ trove_tools_mirror_remote }}
+      when:
+        - trove_tools_mirror_stat.stat.exists
+        - trove_tools_mirror_remotes.stdout_lines | default([]) | length == 0
+      changed_when: true
+      tags: trove-mirror
+
+    - name: assert the tool mirror's origin is the canonical repo
+      ansible.builtin.command: git -C {{ trove_tools_mirror_repo }} remote get-url origin
+      register: trove_tools_mirror_url
+      changed_when: false
+      when: trove_tools_mirror_stat.stat.exists
+      failed_when: trove_tools_mirror_url.stdout | trim != trove_tools_mirror_remote
+      tags: trove-mirror
+
+    # Full refspec, not just main: an upstream force-push or a new
+    # branch should land in the mirror too.
+    - name: assert the tool mirror fetches all branches
+      ansible.builtin.command: git -C {{ trove_tools_mirror_repo }} config remote.origin.fetch
+      register: trove_tools_mirror_refspec
+      changed_when: false
+      when: trove_tools_mirror_stat.stat.exists
+      failed_when: trove_tools_mirror_refspec.stdout | trim != '+refs/heads/*:refs/heads/*'
+      tags: trove-mirror
+
+    - name: install the tool-mirror sync script
+      ansible.builtin.copy:
+        src: sync-trove-mirror.sh
+        dest: "{{ trove_tools_mirror_script }}"
+        mode: "0755"
+      notify: reload user systemd
+      tags: trove-mirror
+
+    - name: install the tool-mirror units
+      ansible.builtin.template:
+        src: "{{ item }}"
+        dest: "{{ trove_tools_unit_dir }}/{{ item | regex_replace('\\.j2$', '') }}"
+        mode: "0644"
+      loop:
+        - trove-mirror.service.j2
+        - trove-mirror.timer.j2
+      loop_control:
+        label: "{{ item }}"
+      notify:
+        - reload user systemd
+        - restart tool-mirror timer
+      tags: trove-mirror
+
+    - name: enable the tool-mirror timer
+      ansible.builtin.systemd_service:
+        name: "{{ trove_tools_mirror_timer }}"
+        scope: user
+        enabled: true
+        state: started
+      tags: trove-mirror
+
+    - name: fetch the mirror now so the first run is not left to the timer
+      ansible.builtin.command: "{{ trove_tools_mirror_script }}"
+      when:
+        - trove_tools_mirror_stat.stat.exists
+        - not ansible_check_mode
+      changed_when: false
+      tags: trove-mirror
+
+    - name: report the tool mirror's head
+      ansible.builtin.command: git -C {{ trove_tools_mirror_repo }} log --oneline -1 main
+      register: trove_tools_mirror_head
+      changed_when: false
+      when:
+        - trove_tools_mirror_stat.stat.exists
+        - not ansible_check_mode
+      tags: trove-mirror
+
     # Read-only route assertion. Changing serve config is opt-in
     # (trove_tools_manage_serve) and deliberately not templated
     # here yet: the live serve table also carries routes this role

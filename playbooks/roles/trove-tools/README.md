@@ -7,6 +7,43 @@ code to a fleet host as systemd **user** services. Code only —
 Trove content (`~/artifact-shared.git` + annex, server/writer
 clones) is never touched.
 
+## The tool-repo mirror (`~/trove.git`)
+
+Client hosts (see `roles/trove-client`) need the Trove **tool** repo, and
+most fleet hosts have no SourceHut key — verified on uberclaw
+(Dec 25 2026) and sam (Dec 30 2026): `git ls-remote git@git.sr.ht:...`
+from either is `Permission denied (publickey)`.
+
+So this host keeps a bare mirror of sr.ht at `~/trove.git` that keyless
+hosts clone over the tailnet, and this role owns its freshness:
+
+- remote `origin` = `{{ trove_tools_mirror_remote }}`
+  (`git@git.sr.ht:~jtmoulia/trove`), refspec
+  `+refs/heads/*:refs/heads/*` (full mirror, so an upstream force-push
+  or a new branch lands too);
+- `~/trove/bin/sync-trove-mirror.sh` runs `git fetch --prune origin`;
+- `trove-mirror.timer` runs it every `{{ trove_tools_mirror_interval_human }}`
+  (plus `{{ trove_tools_mirror_on_boot }}` after boot).
+
+The mirror tasks are tagged `trove-mirror`, so they can be run on their
+own: `dotsible -p fleet -t trove-mirror`.
+
+The remote is **asserted, not added blind**: if `~/trove.git` exists
+with a different `origin`, or any extra remote, the run fails instead of
+repointing it. The bare repo itself is created out of band (a one-off,
+not per-deploy); if it is absent the mirror tasks skip.
+
+### Why this exists (Dec 30 2026)
+
+The mirror was found stuck at `main` = `7f60e7e` while sr.ht was 2
+commits ahead (`91bdf63`, `f1737c6`), because it had **no remote at
+all** and nothing fetched it. sam had cloned its tool from it and was
+running 2-commits-stale code; a plain `git fetch` in sam's clone found
+nothing, because the mirror never fetched. The deployed
+`artifact_merge.py` on uberclaw (`da11d08b`) matched sr.ht, so the
+*deployment* was fine — it was the mirror that had rotted. The fix
+(remote + timer) was first hand-installed on uberclaw, then moved here.
+
 ## Deploy / update from any machine
 
 Prereqs on the control machine: tailnet access to the host, an SSH

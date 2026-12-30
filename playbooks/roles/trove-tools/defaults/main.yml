@@ -73,6 +73,28 @@ trove_tools_health_urls:
   - "https://uberclaw.tail9098b.ts.net/trove/"
   - "https://uberclaw.tail9098b.ts.net/tools/"
 
+# --- tool-repo mirror (uberclaw:trove.git) -----------------------------
+# Client hosts (see roles/trove-client) clone the Trove TOOL repo from
+# this host, and most fleet hosts have no SourceHut key (verified:
+# ls-remote from uberclaw Dec 25 2026 and sam Dec 30 2026 both
+# permission-denied). So the host keeps a bare mirror of sr.ht that
+# keyless hosts clone over the tailnet, and this role owns its
+# freshness — the mirror rotted once (main stuck at 7f60e7e while
+# sr.ht was 2 commits ahead: 91bdf63, f1737c6) because it had no
+# remote and nothing fetched it. See README.
+#
+# The bare repo itself is created out of band (one-off, not per
+# deploy): if it is absent the mirror tasks skip. The remote is
+# ASSERTED, not added blind, so a mirror with a different origin
+# fails the run instead of being repointed.
+trove_tools_mirror_repo: "{{ trove_tools_home }}/trove.git"
+trove_tools_mirror_remote: "{{ trove_repo }}"
+trove_tools_mirror_script: "{{ trove_tools_home }}/trove/bin/sync-trove-mirror.sh"
+trove_tools_mirror_timer: trove-mirror.timer
+trove_tools_mirror_interval: 5min
+trove_tools_mirror_interval_human: 5 minutes
+trove_tools_mirror_on_boot: 2min
+
 trove_tools_components:
   - name: trove
     repo: "{{ trove_repo }}"

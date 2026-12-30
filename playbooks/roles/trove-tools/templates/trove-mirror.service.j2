@@ -1,0 +1,6 @@
+[Unit]
+Description=Fetch sr.ht into the Trove tool mirror ({{ trove_tools_mirror_repo }})
+
+[Service]
+Type=oneshot
+ExecStart={{ trove_tools_mirror_script }}
