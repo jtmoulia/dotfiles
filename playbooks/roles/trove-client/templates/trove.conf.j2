@@ -1,0 +1,7 @@
+# Trove (artifact store) client — talks to the shared bare repo on the server.
+# Managed by the `trove` role; edits here are overwritten by dotsible.
+Host {{ trove_host }}
+	HostName {{ trove_host }}
+	User {{ trove_server_user | default(local_user) }}
+	IdentityFile {{ trove_key_path }}
+	StrictHostKeyChecking accept-new

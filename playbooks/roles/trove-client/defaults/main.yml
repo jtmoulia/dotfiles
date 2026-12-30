@@ -1,0 +1,47 @@
+---
+# Trove (artifact store) — CLIENT side for a host.
+#
+# The canonical store lives on the server (uberclaw): a bare git+annex repo
+# `artifact-shared.git` plus the tool repo `trove.git`. This role gives a host
+# the tool, a personal clone, and a working write path. It does NOT set up a
+# server, and it does NOT touch the shared bare repo or the server clone.
+#
+# After this role runs, the write path is:
+#   cd ~/src/trove
+#   ARTIFACT_CLONE=<trove_clone> python3 artifact_merge.py \
+#       --author <name> --session <session> put <artifact> <file> --note "..."
+#
+# Identity: the clone talks to the server over SSH, so the host needs a key
+# authorized on `trove_host`. Set trove_authorize_key: true to have this role
+# add the host's public key to the server's authorized_keys (needs
+# ansible.posix and ssh access to the server from the control machine).
+
+trove_host: "uberclaw"
+trove_tool_repo: "uberclaw:trove.git"
+trove_store_repo: "uberclaw:artifact-shared.git"
+
+trove_src: "{{ ansible_facts['env']['HOME'] }}/src/trove"
+trove_dir: "{{ ansible_facts['env']['HOME'] }}/.local/share/trove"
+
+# One clone per agent on a shared host; one host, one agent is the common case.
+trove_agent_name: "{{ local_user }}"
+trove_agent_email: "{{ local_user }}@{{ inventory_hostname }}"
+trove_clone: "{{ trove_dir }}/clone-{{ trove_agent_name }}"
+
+# git-annex is packaged on Arch and Debian. Set to "" on a host with no
+# package, and provide a binary instead (see trove_annex_path / the
+# trove_annex_from_server fallback below).
+trove_annex_package: "git-annex"
+trove_annex_path: ""
+
+# Fallback for hosts with no git-annex package: copy the server's user-local
+# build (~/.local/annex-root, built once on the server) and symlink it into
+# ~/.local/bin. Used by sam on 2026-12-30 before the package was noticed.
+trove_annex_from_server: false
+trove_annex_root: "{{ ansible_facts['env']['HOME'] }}/.local/annex-root"
+
+# SSH key this host presents to the server, and whether to authorize it there.
+trove_key_path: "{{ ansible_facts['env']['HOME'] }}/.ssh/id_ed25519"
+trove_key_comment: "{{ trove_agent_name }}-artifact"
+trove_authorize_key: false
+trove_ssh_config_dropin: "{{ ansible_facts['env']['HOME'] }}/.ssh/config.d/trove.conf"

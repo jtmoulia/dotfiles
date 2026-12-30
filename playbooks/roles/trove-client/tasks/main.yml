@@ -1,0 +1,221 @@
+---
+# Trove client setup: tool + clone + write path. Idempotent.
+#
+# Runs as the local user (connection: local, no become except the package
+# install), so it belongs in a per-machine playbook like sam.yml, not in the
+# remote fleet.yml. The server half lives in the trove-tools role.
+
+# A host may have no sudo password (sam, Dec 30: `sudo -n true` fails), and a
+# hard `become` on a package task aborts the whole play rather than degrading.
+# So probe first and only try the install when escalation actually works.
+# Order matters: install git-annex only when the binary is not already
+# present. On a host with no sudo password (sam, Dec 30: `sudo -n true`
+# fails) a hard `become` aborts the whole play, so a bare "install the
+# package" task can never be allowed to run unconditionally — and the probe
+# below must never `become` either.
+- name: check whether git-annex is already available
+  ansible.builtin.command: git annex version
+  environment:
+    PATH: "{{ ansible_facts['env']['HOME'] }}/.local/bin:{{ ansible_facts['env']['PATH'] }}"
+  register: trove_annex_present
+  changed_when: false
+  failed_when: false
+  when: trove_annex_package | length > 0
+
+- name: check whether privilege escalation is available non-interactively
+  ansible.builtin.command: "{{ 'true' if ansible_facts.effective_user_id == 0 else 'sudo -n true' }}"
+  become: false
+  register: trove_sudo_check
+  changed_when: false
+  failed_when: false
+  when:
+    - trove_annex_package | length > 0
+    - trove_annex_present.rc | default(1) != 0
+
+- name: install git-annex from the distro
+  become: true
+  when:
+    - trove_annex_package | length > 0
+    - trove_annex_present.rc | default(1) != 0
+    - trove_sudo_check.rc | default(1) == 0
+  package:
+    name: "{{ trove_annex_package }}"
+    state: present
+  register: trove_annex_pkg
+  failed_when: false
+
+- name: warn when git-annex is missing and cannot be installed
+  when:
+    - trove_annex_package | length > 0
+    - trove_annex_present.rc | default(1) != 0
+    - trove_sudo_check.rc | default(1) != 0
+  debug:
+    msg: >-
+      Cannot install {{ trove_annex_package }} (no non-interactive sudo on
+      this host). Text artifacts still work. For binary/annex artifacts set
+      trove_annex_from_server=true, or install it by hand:
+      sudo pacman -S {{ trove_annex_package }}
+
+- name: ensure ~/src and ~/.local/bin exist
+  file:
+    path: "{{ item }}"
+    state: "directory"
+  with_items:
+    - "{{ ansible_facts['env']['HOME'] }}/src"
+    - "{{ ansible_facts['env']['HOME'] }}/.local/bin"
+
+# PATH carries ~/.local/bin so a user-local git-annex is reachable: the store
+# clone below is a git+annex repo and `git checkout` there shells out to
+# `git annex` (fails with "git: 'annex' is not a git command" otherwise).
+- name: clone the Trove tool
+  ansible.builtin.git:
+    repo: "{{ trove_tool_repo }}"
+    dest: "{{ trove_src }}"
+    update: true
+    accept_newhostkey: true
+  environment:
+    PATH: "{{ ansible_facts['env']['HOME'] }}/.local/bin:{{ ansible_facts['env']['PATH'] }}"
+
+- name: create the trove data dir
+  file:
+    path: "{{ trove_dir }}"
+    state: "directory"
+
+# --- git-annex fallback (hosts with no package) ------------------------------
+
+# Runs rsync on the target (no delegate_to), pulling from the server, so it
+# works for a local run on the host and does not need ansible.posix on the
+# server side. rsync must exist on both ends.
+- name: copy the server's user-local git-annex build
+  when: trove_annex_from_server | bool
+  synchronize:
+    src: "{{ trove_host }}:{{ trove_annex_root }}/"
+    dest: "{{ trove_annex_root }}/"
+    ssh_args: "{{ trove_ssh_args | default(omit) }}"
+
+- name: symlink git-annex into ~/.local/bin
+  when: trove_annex_from_server | bool
+  file:
+    state: "link"
+    src: "{{ trove_annex_root }}/usr/bin/{{ item }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.local/bin/{{ item }}"
+  with_items:
+    - git-annex
+    - git-annex-shell
+
+# --- SSH identity to the server ---------------------------------------------
+
+- name: generate a Trove key if the host has none
+  community.crypto.openssh_keypair:
+    path: "{{ trove_key_path }}"
+    comment: "{{ trove_key_comment }}"
+    type: ed25519
+  register: trove_key
+  when: not (trove_authorize_key | bool)
+
+# When authorizing, read the pubkey instead of generating: on a host that
+# already has a key (sam shipped with cog's), openssh_keypair would be a
+# no-op and report no public_key, and we would authorize the wrong thing.
+- name: read this host's Trove public key
+  ansible.builtin.slurp:
+    src: "{{ trove_key_path }}.pub"
+  register: trove_key_pub
+  when: trove_authorize_key | bool
+
+- name: authorize this host's key on the server
+  when: trove_authorize_key | bool
+  ansible.posix.authorized_key:
+    user: "{{ trove_server_user | default(local_user) }}"
+    key: "{{ (trove_key.public_key if not (trove_authorize_key | bool) else (trove_key_pub.content | b64decode)).strip() }}"
+    comment: "{{ trove_key_comment }}"
+    state: present
+  delegate_to: "{{ trove_host }}"
+
+- name: note the key to authorize when not doing it automatically
+  when: not (trove_authorize_key | bool)
+  debug:
+    msg: >-
+      Authorize this key on {{ trove_host }} ({{ trove_key.public_key | default('<existing key at ' ~ trove_key_path) }}):
+      append it to ~{{ trove_server_user | default(local_user) }}/.ssh/authorized_keys
+      there, or re-run with -e trove_authorize_key=true.
+
+- name: ssh config drop-in for the Trove server
+  template:
+    src: "templates/trove.conf.j2"
+    dest: "{{ trove_ssh_config_dropin }}"
+    mode: "0600"
+
+# --- the clone and its write path -------------------------------------------
+
+# The store is a git+annex repo: a content fetch here would pull every
+# artifact ever published, so this only updates refs and the working tree.
+# Content arrives on demand with `git annex get <path>`.
+- name: clone the artifact store (personal clone)
+  ansible.builtin.git:
+    repo: "{{ trove_store_repo }}"
+    dest: "{{ trove_clone }}"
+    update: true
+    accept_newhostkey: true
+  environment:
+    PATH: "{{ ansible_facts['env']['HOME'] }}/.local/bin:{{ ansible_facts['env']['PATH'] }}"
+
+- name: set the clone's git identity
+  command:
+    cmd: "git config --local {{ item.key }} {{ item.value }}"
+    chdir: "{{ trove_clone }}"
+  changed_when: false
+  with_items:
+    - {key: "user.name", value: "{{ trove_agent_name }}"}
+    - {key: "user.email", value: "{{ trove_agent_email }}"}
+
+# Only when an annex binary is actually reachable: a plain git clone works
+# fine for text artifacts, and failing here would block the whole role.
+- name: check git-annex is available
+  ansible.builtin.command: git annex version
+  environment:
+    PATH: "{{ ansible_facts['env']['HOME'] }}/.local/bin:{{ ansible_facts['env']['PATH'] }}"
+  register: trove_annex_check
+  changed_when: false
+  failed_when: false
+
+# `git annex init` prints "ok" whether or not the repo was already
+# initialised, so its output says nothing about change. The annex uuid is
+# the real signal: absent means this clone has never been initialised.
+- name: read the clone's annex uuid
+  ansible.builtin.command:
+    cmd: git config --get annex.uuid
+    chdir: "{{ trove_clone }}"
+  register: trove_annex_uuid
+  changed_when: false
+  failed_when: false
+  when: trove_annex_check.rc == 0
+
+- name: init git-annex in the clone
+  ansible.builtin.command:
+    cmd: "git annex init {{ trove_agent_name }}"
+    chdir: "{{ trove_clone }}"
+  environment:
+    PATH: "{{ ansible_facts['env']['HOME'] }}/.local/bin:{{ ansible_facts['env']['PATH'] }}"
+  changed_when: true
+  when:
+    - trove_annex_check.rc == 0
+    - trove_annex_uuid.stdout | default('') | trim | length == 0
+
+- name: verify the write path
+  command:
+    cmd: "python3 {{ trove_src }}/artifact_merge.py sync"
+    chdir: "{{ trove_src }}"
+  environment:
+    ARTIFACT_CLONE: "{{ trove_clone }}"
+    PATH: "{{ ansible_facts['env']['HOME'] }}/.local/bin:{{ ansible_facts['env']['PATH'] }}"
+  register: trove_sync
+  changed_when: false
+  failed_when: "'synced' not in trove_sync.stdout"
+
+- name: report
+  debug:
+    msg: >-
+      Trove ready for {{ trove_agent_name }}: clone {{ trove_clone }},
+      tool {{ trove_src }}/artifact_merge.py,
+      git-annex {{ 'available' if trove_annex_check.rc == 0 else 'NOT available (text only; set trove_annex_from_server)' }},
+      sync says "{{ trove_sync.stdout | trim }}".
