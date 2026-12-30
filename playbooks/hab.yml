@@ -22,4 +22,7 @@
     - role: emacs
       tags: emacs
 
+    - role: home
+      tags: home
+
     - role: docker

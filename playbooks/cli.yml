@@ -26,6 +26,9 @@
     - role: pi
       tags: pi
 
+    - role: home
+      tags: home
+
     - role: gh
       tags: gh
 

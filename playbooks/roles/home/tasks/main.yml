@@ -1,0 +1,28 @@
+---
+# Home-level agent instructions. Pi and Claude Code both read a plain
+# AGENTS.md/CLAUDE.md from the working directory *and its parents*, so
+# ~/AGENTS.md applies to every agent session started under $HOME. Keep the
+# content in files/ and symlink it, so the repo stays the source of truth.
+#
+# ~/.pi/agent/AGENTS.md (the `pi` role) holds the always-loaded working
+# conventions. This file is the filesystem/XDG map. They are deliberately
+# separate: this one is not pi-specific, so any agent that reads AGENTS.md
+# from $HOME gets it.
+
+- name: symlink home-level AGENTS.md into ~
+  file:
+    state: "link"
+    src: "{{ role_path }}/files/AGENTS.md"
+    dest: "~/AGENTS.md"
+    force: true
+
+# ~/.claude/CLAUDE.md was a loose untracked file carrying one commit-style
+# rule. That rule now lives in files/AGENTS.md, and CLAUDE.md points at the
+# same document so the two cannot drift. Same content under both names is
+# safe: an agent that reads both sees one consistent instruction.
+- name: point ~/.claude/CLAUDE.md at the same document
+  file:
+    state: "link"
+    src: "{{ role_path }}/files/AGENTS.md"
+    dest: "~/.claude/CLAUDE.md"
+    force: true
