@@ -9,7 +9,8 @@
  (timezone "Etc/UTC")
  (bootloader (bootloader-configuration
               (bootloader grub-bootloader)
-              (targets "/dev/vda")
+              ;; NOTE: `targets' is a list of device names.
+              (targets '("/dev/vda"))
               (terminal-outputs '(console))))
  (file-systems (cons (file-system
                       (mount-point "/")
@@ -17,13 +18,17 @@
                       (type "ext4"))
                      %base-file-systems))
  (services
-  (append (list (service dhcp-client-service-type)
+  (append (list
+                ;; NOTE: dhcp-client-service-type was renamed to
+                ;; dhcpcd-service-type upstream.
+                (service dhcpcd-service-type)
                 (service openssh-service-type
                          (openssh-configuration
                           (openssh openssh-sans-x)
                           (permit-root-login #t)
                           (authorized-keys
                            ;; Authorise our SSH key.
-                           `(("root" ,(local-file "files/id_rsa.pub"))))
+                           ;; NOTE: the key lives in ../files/, not ./files/.
+                           `(("root" ,(local-file "../files/id_rsa.pub"))))
                           )))
           %base-services)))

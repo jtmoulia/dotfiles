@@ -34,11 +34,11 @@ else
 
 fi
 
-# Use exa over ls if it's installed
-if $(which exa &>/dev/null); then
-  alias l='exa --oneline --icons'
-  alias ls='exa --icons'
-  alias ll='exa --long --all --icons'
+# Use eza (formerly exa) over ls if it's installed
+if command -v eza >/dev/null 2>&1; then
+  alias l='eza --oneline --icons'
+  alias ls='eza --icons'
+  alias ll='eza --long --all --icons'
 fi
 
 # Define helper wrapping xclip or wl-copy

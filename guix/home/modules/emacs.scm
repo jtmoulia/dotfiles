@@ -4,13 +4,22 @@
   #:use-module (gnu packages)
   #:use-module (gnu packages emacs)
   #:use-module (gnu packages emacs-xyz)
-  #:use-module (gnu home services)
-  #:use-module (gnu home-services emacs)
-  #:use-module (gnu home services shells)
-  ;; from rde
-  #:use-module (rde gexp)
-  #:use-module (gnu home-services emacs)
-  #:use-module (gnu home-services-utils))
+  #:use-module (gnu home services))
+
+;; NOTE: upstream Guix removed the hyphenated modules that this file used to
+;; pull in:
+;;   (gnu home-services emacs)  -> the `home-emacs-service-type' no longer
+;;                                 exists upstream (never landed).
+;;   (gnu home-services-utils)  -> renamed to (gnu home services utils).
+;;   (rde gexp)                 -> RDE extension; not needed for the packages.
+;;
+;; The emacs packages are still installed by the home profile (see
+;; `emacs-packages', spliced into (home config)).  What is lost is only the old
+;; `rebuild-elisp-packages? #t' behaviour, i.e. rebuilding each elisp package
+;; against emacs-next-pgtk instead of using the prebuilt derivations.  There is
+;; no in-core replacement for that; if per-package elisp rebuilding is needed
+;; again it has to be done with package transformations.  NATIVE components
+;; (notably emacs-vterm) may need to be verified against emacs-next-pgtk.
 
 (define-public emacs-packages
   (append
@@ -38,9 +47,4 @@
         "emacs-vertico"
         "emacs-vterm"))))
 
-(define-public emacs-services
-  (list
-    (service home-emacs-service-type
-             (home-emacs-configuration
-              (rebuild-elisp-packages? #t)
-              (elisp-packages emacs-packages)))))
+(define-public emacs-services '())

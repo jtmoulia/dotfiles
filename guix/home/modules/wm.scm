@@ -21,7 +21,8 @@
          ;; a simple shell (because alacritty isn't working?!)
          "foot"
          ;; emoji friendly noto font: =Noto Emoji [Weight]=
-         "font-noto-emoji"
+         ;; NOTE: renamed from font-noto-emoji upstream.
+         "font-google-noto-emoji"
          ;; grimshot for taking screenshots of windows / full screen
          "grimshot"
          ;; desktop notification plumbing

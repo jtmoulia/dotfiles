@@ -42,10 +42,14 @@
    (extensions
     (list (service-extension shepherd-root-service-type
                              automount-shepherd-service)
-          (service-extension rottlog-service-type
-                             (const
-                              (list (log-rotation
-                                     (files (list "/var/log/automount.log"))))))
+          ;; NOTE: rottlog-service-type was removed upstream; log rotation is
+          ;; now provided by log-rotation-service-type.  Its `extend' appends
+          ;; the extension's value to `external-log-files' (a list of strings),
+          ;; so the extension must supply a list of file NAMES -- not a
+          ;; log-rotation-configuration record (that raises "invalid value ...
+          ;; for field 'external-log-files'").
+          (service-extension log-rotation-service-type
+                             (const (list "/var/log/automount.log")))
           (service-extension etc-service-type
                         (lambda (config)
                           `(

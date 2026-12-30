@@ -36,7 +36,9 @@
   (map specification->package
        (list
         "calf"
-        "extempore"
+        ;; NOTE: extempore was dropped from the Guix package catalog (only
+        ;; `emacs-extempore-mode' and its bundled libs remain).
+        ;; "extempore"
         "helm"
         "lilypond"
         "orca-music"
@@ -91,7 +93,10 @@
         "python-lsp-server"
         "python-matplotlib"
         "python-pandas"
-        "python-pdbpp"
+        ;; NOTE: python-pdbpp was dropped from Guix.  python-pudb exists but
+        ;; its python-tornado 5.x conflicts with the 6.x jupyter pulls in, so
+        ;; it is left out (python-ipdb is the conflict-free alternative).
+        ;; "python-pdbpp"
         ;; Commented out due to conflict with `python-lsp-server'
         ;; "python-pytest"
         "python-seaborn")))
@@ -143,8 +148,8 @@
         "curl"
         ;; ncurses disk usage explorer
         "ncdu"
-        ;; an oxidized ls
-        "exa"
+        ;; an oxidized ls (NOTE: exa was renamed to eza upstream)
+        "eza"
         ;; an oxidized find
         "fd"
         "glibc-locales"
@@ -217,7 +222,9 @@
         ;; bluetooth controller and device management
         "bluez"
         ;; wayland compliant firefox web browser
-        "firefox-wayland"
+        ;; NOTE: the firefox-wayland package is gone; plain `firefox' is
+        ;; provided by the nonguix channel (see guix/channels.scm).
+        "firefox"
         ;; wayland compliant chromium without the google
         "ungoogled-chromium-wayland"
         ;; FreeCAD modeling software
@@ -237,6 +244,8 @@
         ;; player of videos
         "vlc"
         ;; signal secure instant messaging, now without SMS
+        ;; NOTE: signal-desktop is not in Guix proper; it is provided by the
+        ;; nonguix channel (see guix/channels.scm), same as firefox.
         "signal-desktop"
         ;; Nyxt, the browser of the future; tomorrow
         "nyxt"
@@ -250,7 +259,11 @@
         "kdenlive"
 
         ;; XDG stuff
-        "xdg-desktop-portal"
+        ;; NOTE: the standalone xdg-desktop-portal must NOT be listed: the
+        ;; current package version conflicts with the one propagated by
+        ;; xdg-desktop-portal-gtk/wlr ("profile contains conflicting entries
+        ;; for xdg-desktop-portal").  The portals below pull in the right one.
+        ;; "xdg-desktop-portal"
         "xdg-desktop-portal-gtk"
         "xdg-desktop-portal-wlr"
         )))
@@ -283,6 +296,7 @@
     ,@audio-packages
     ,@base-packages
     ,@desktop-packages
+    ,@emacs-packages
     ,@email-packages
     ,@font-packages
     ,@gnomish-packages

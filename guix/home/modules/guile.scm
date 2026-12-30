@@ -27,8 +27,8 @@
         "guile-srfi-146"
         ;; Generators and Accumulators
         "guile-srfi-158"
-        ;; Formatting combinators
-        "guile-srfi-159"
+        ;; NOTE: guile-srfi-159 (formatting combinators) was dropped from Guix;
+        ;;       it is no longer in the package catalog (checked 1.5.0/master).
         ;; JSON parser
         "guile-srfi-180"
         ;; Maybe / Either monads

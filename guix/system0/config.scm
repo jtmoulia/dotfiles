@@ -13,7 +13,7 @@
   #:use-module (system0 pd)
   #:use-module (system0 sync))
 
-(use-service-modules cups desktop networking ssh xorg)
+(use-service-modules cups desktop networking ssh sddm xorg)
 (use-package-modules security-token)
 
 (define sway-packages
@@ -24,14 +24,13 @@
 (define %my-desktop-services
   (modify-services
    %desktop-services
-   (delete login-service-type)
-   (delete mingetty-service-type)
-   ;; Repeated deletes due to guix issue: https://www.mail-archive.com/guix-devel@gnu.org/msg65947.html
-   (delete mingetty-service-type)
-   (delete mingetty-service-type)
-   (delete mingetty-service-type)
-   (delete mingetty-service-type)
-   (delete mingetty-service-type)
+   ;; NOTE: the old config deleted login-service-type and mingetty-service-type
+   ;; (repeatedly, to work around gnu.org/software/guix msg65947) because
+   ;; greetd supplied VT logins.  With greetd replaced by SDDM those deletions
+   ;; are wrong: SDDM is a *graphical* login manager and does not provide the
+   ;; text-console getty services, so removing them would leave no console
+   ;; recovery path.  The default login/mingetty services are kept; only GDM
+   ;; (a competing graphical login manager) is removed.
    (delete gdm-service-type)
    (elogind-service-type config =>
                          (elogind-configuration
@@ -82,13 +81,23 @@
 
 (define my-services
   (list
-   greetd-service
+   ;; NOTE: greetd and sddm are both display managers and would fight over the
+   ;; VT, so greetd is disabled in favour of SDDM (the KDE-standard login
+   ;; manager).  To go back to the old greetd-into-zsh-on-vt1 setup you must
+   ;; BOTH re-enable greetd-service and drop sddm-service-type below, AND
+   ;; re-add `(delete login-service-type)' and the `(delete mingetty-service-type)'
+   ;; clauses to %my-desktop-services (greetd claims VTs 1-6, so the default
+   ;; mingetty services would compete with it).
+   ;greetd-service
    (udev-rules-service 'fido2 libfido2 #:groups '("plugdev"))
    (service openssh-service-type)
    (service automount-service-type)
    (service cups-service-type
             (cups-configuration (web-interface? #t)))
-   (service bluetooth-service-type)))
+   (service bluetooth-service-type)
+   ;; KDE Plasma desktop with the SDDM display manager.
+   (service plasma-desktop-service-type)
+   (service sddm-service-type)))
 
 (operating-system
  (kernel linux)

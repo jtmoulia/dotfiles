@@ -15,4 +15,9 @@
 
 (define-public docker-services
   (list
+   ;; NOTE: current dockerd requires 'containerd, which is provided by
+   ;; containerd-service-type, not by docker-service-type.  Without this the
+   ;; system fails with "service 'dockerd' requires 'containerd', which is not
+   ;; provided by any service".
+   (service containerd-service-type)
    (service docker-service-type)))
